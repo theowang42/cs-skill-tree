@@ -171,7 +171,7 @@ a {
 /* 点亮的枝条：一小段白光沿着线从下往上流，一趟接一趟 */
 .edge-light {
   fill: none;
-  stroke: rgb(255 255 255 / 0.9);
+  stroke: color-mix(in srgb, var(--paper) 90%, transparent);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-dasharray: 8 92;
@@ -314,7 +314,7 @@ a {
 
 /* 够不着的：浅灰底、中灰线，图标和名字照样看得清 */
 .node .box {
-  fill: #fafafa;
+  fill: var(--wash-2);
   stroke: var(--off-line);
   stroke-width: 2;
   transition: fill 0.3s var(--ease), stroke 0.3s var(--ease);
@@ -1066,7 +1066,7 @@ button.danger {
 }
 
 .slot .slot-box {
-  fill: #fafafa;
+  fill: var(--wash-2);
   stroke: var(--off-line);
   stroke-width: 2;
 }
@@ -1163,7 +1163,7 @@ button.danger {
 
 .light-toggle kbd {
   padding: 1px 6px;
-  border: 1px solid rgb(255 255 255 / 0.4);
+  border: 1px solid color-mix(in srgb, var(--paper) 40%, transparent);
   font: inherit;
   font-size: 13px;
   letter-spacing: 0;
@@ -1235,7 +1235,7 @@ button.danger {
 .jobs-row a.on {
   border-color: var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
 }
 
 .mini-row {
@@ -1300,6 +1300,7 @@ button.danger {
 /* ═════════════ 粒子阵 ═════════════
    铺满屏幕，垫在树的后面：节点有白底、名字有白边，压在粒子上面读得清。画法见 site/particles.js（和首页共用）。 */
 .sparks {
+  color: var(--ink);
   position: fixed;
   inset: 0;
   z-index: 0;

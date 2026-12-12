@@ -1,8 +1,9 @@
 // 粒子阵：几千个小黑点在三维空间里排成一个形状（球、波浪、环面、双螺旋、星系、点阵、土星环，或者外面给的任意一堆点），慢慢转。
 // 换页面、切页签、打开详情时，全部散开再聚成另一个形状（morph）；点亮技能时整个阵鼓一下（pulse），并从那一点炸出一圈碎屑（burst）；
 // 离开页面时所有点朝镜头冲过来（warp），到下一页再从外面飞回来聚好。鼠标移动时整个阵跟着偏转，靠近的点让开。
-// 首页和技能树共用这一个文件：首页直接 <script type="module"> 引它，技能树由打包工具带进去。只用黑色，画在一张铺满屏幕、垫在内容后面的 canvas 上。
-// 系统设置了减少动画时什么都不画。
+// 首页和技能树共用这一个文件：首页直接 <script type="module"> 引它，技能树由打包工具带进去。只用一种颜色，画在一张铺满屏幕、垫在内容后面的 canvas 上。
+// 颜色跟着 canvas 的文字颜色走（浅色模式黑点，深色模式白点）。
+// 系统设置了减少动画时不飞、不抖、不炸：点直接在位置上，只在形状变了时换一下。
 
 export const SHAPES = ['wave', 'sphere', 'torus', 'helix', 'galaxy', 'lattice', 'saturn']
 
@@ -79,7 +80,15 @@ function seeded(seed) {
 export function createField(canvas, { shape = 'sphere', arrive = false, strength = 1, control = false } = {}) {
   const ctx = canvas.getContext('2d')
   const off = { live: false, morph() {}, pulse() {}, burst() {}, warp: () => Promise.resolve(), destroy() {}, spinTo() {}, nudge() {}, aim() {}, shape() {}, onFrame() {} }
-  if (!ctx || matchMedia('(prefers-reduced-motion: reduce)').matches) return off
+  if (!ctx) return off
+  /** 减少动画：一切直接到位 */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let ink = '#111'
+  const readInk = () => {
+    ink = getComputedStyle(canvas).color || '#111'
+  }
+  readInk()
+  let inkAt = 0
 
   let w = 0
   let h = 0
@@ -146,7 +155,7 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     }
   }
   setTargets(shape)
-  if (arrive) scatter(pos)
+  if (arrive && !calm) scatter(pos)
   else pos.set(target)
 
   let mx = -1e4
@@ -180,20 +189,24 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     last = now
     const t = now / 1000
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    if (now - inkAt > 1000) {
+      inkAt = now
+      readInk()
+    }
     ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = ctx.strokeStyle = '#111'
+    ctx.fillStyle = ctx.strokeStyle = ink
 
     if (control) {
       // 走近的那条路转过去
       let d = (wantYaw - yaw) % TAU
       if (d > Math.PI) d -= TAU
       if (d < -Math.PI) d += TAU
-      yaw += d * Math.min(1, dt * 5)
-      pitch += (wantPitch - pitch) * Math.min(1, dt * 5)
-    } else spin += dt * 0.11
+      yaw += d * (calm ? 1 : Math.min(1, dt * 5))
+      pitch += (wantPitch - pitch) * (calm ? 1 : Math.min(1, dt * 5))
+    } else if (!calm) spin += dt * 0.11
     // 鼠标在屏幕哪边，整个阵就往哪边偏一点
-    const wantY = mx < 0 ? 0 : (mx / w - 0.5) * 0.7
-    const wantX = my < 0 ? 0 : (my / h - 0.5) * 0.45
+    const wantY = calm || mx < 0 ? 0 : (mx / w - 0.5) * 0.7
+    const wantX = calm || my < 0 ? 0 : (my / h - 0.5) * 0.45
     tiltY += (wantY - tiltY) * Math.min(1, dt * 2.5)
     tiltX += (wantX - tiltX) * Math.min(1, dt * 2.5)
     shock *= Math.pow(0.04, dt)
@@ -210,20 +223,20 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
 
     for (let i = 0; i < N; i++) {
       const k = i * 3
-      const ease = Math.min(1, dt * speed[i] * rush)
+      const ease = calm ? 1 : Math.min(1, dt * speed[i] * rush)
       let tx = target[k]
       let ty = target[k + 1]
       const tz = target[k + 2]
       // 波浪自己会动：两道正弦叠在一起
-      if (waving) ty += Math.sin(tx * 2.6 + t * 0.9) * 0.16 + Math.cos(tz * 3.1 + t * 0.7) * 0.13
+      if (waving && !calm) ty += Math.sin(tx * 2.6 + t * 0.9) * 0.16 + Math.cos(tz * 3.1 + t * 0.7) * 0.13
       pos[k] += (tx - pos[k]) * ease
       pos[k + 1] += (ty - pos[k + 1]) * ease
       pos[k + 2] += (tz - pos[k + 2]) * ease
 
       // 抖一点，鼓起来时按各自的相位往外撑
       const puff = 1 + shock * (0.18 + 0.3 * Math.sin(phase[i] * 3))
-      const x0 = pos[k] * puff + Math.sin(t * 0.6 + phase[i]) * 0.012
-      const y0 = pos[k + 1] * puff + Math.cos(t * 0.5 + phase[i]) * 0.012
+      const x0 = pos[k] * puff + (calm ? 0 : Math.sin(t * 0.6 + phase[i]) * 0.012)
+      const y0 = pos[k + 1] * puff + (calm ? 0 : Math.cos(t * 0.5 + phase[i]) * 0.012)
       const z0 = pos[k + 2] * puff
       // 绕竖轴转，再往前倾一点
       const x1 = x0 * cy - z0 * sy
@@ -240,7 +253,7 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
       const dx = px - mx
       const dy = py - my
       const m = dx * dx + dy * dy
-      if (m < 8100 && m > 1) {
+      if (!calm && m < 8100 && m > 1) {
         const q = Math.sqrt(m)
         const f = ((90 - q) / 90) * 26
         px += (dx / q) * f
@@ -263,7 +276,7 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
         const s = 2.6 / (2.6 + z2)
         return { x: ox + x1 * R * s, y: oy + y2 * R * s, s, z: z2 }
       })
-      ctx.fillStyle = ctx.strokeStyle = '#111'
+      ctx.fillStyle = ctx.strokeStyle = ink
     }
 
     // 炸出来的碎屑：带一截尾巴，受一点重力
@@ -320,6 +333,11 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
 
   return {
     live: true,
+    calm,
+    /** 现在点的颜色，给 onFrame 里自己画线用 */
+    get ink() {
+      return ink
+    },
     /** 转到让 (x, y, z) 这一点正对镜头 */
     spinTo(x, y, z) {
       wantYaw = Math.atan2(x, z) + Math.PI
@@ -350,10 +368,11 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     },
     /** 整个阵鼓一下 */
     pulse(amount = 1) {
-      shock = Math.min(1.6, shock + amount)
+      if (!calm) shock = Math.min(1.6, shock + amount)
     },
     /** 从屏幕上的 (x, y) 炸出 n 颗碎屑和一圈冲击波 */
     burst(x, y, n = 60, power = 1) {
+      if (calm) return
       for (let i = 0; i < n; i++) {
         const a = Math.random() * TAU
         const v = (70 + Math.random() * 330) * power
@@ -363,6 +382,7 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     },
     /** 所有点朝镜头冲出去，大约半秒后完成：离开这一页时用 */
     warp() {
+      if (calm) return Promise.resolve()
       scatter(target)
       rush = 2.2
       return new Promise((done) => setTimeout(done, 480))

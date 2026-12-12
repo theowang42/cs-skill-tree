@@ -1,5 +1,5 @@
 /* 技能树和首页共用的颜色和字体。白底黑字，像一张印在纸上的示意图。规则见 docs/ART.md。
-   只有黑、白和几档灰，没有别的颜色。 */
+   只有黑、白和几档灰，没有别的颜色。系统是深色模式时整个反过来：黑底白字，灰阶一一对应。 */
 :root {
   --paper: #ffffff;
   --ink: #111111;
@@ -8,6 +8,7 @@
   --line: #d9d9d9;
   --line-2: #ededed;
   --wash: #f4f4f4;
+  --wash-2: #fafafa;
   /* 没点亮的：线和字都要看得清，不能灰到看不见 */
   --off-line: #b9b9b9;
   --off-ink: #6b6b6b;
@@ -15,7 +16,21 @@
   --sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  color-scheme: light;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101010;
+    --ink: #f0f0f0;
+    --ink-2: #a8a8a8;
+    --ink-3: #747474;
+    --line: #383838;
+    --line-2: #262626;
+    --wash: #1c1c1c;
+    --wash-2: #161616;
+    --off-line: #555555;
+    --off-ink: #9a9a9a;
+  }
 }
 
 * {
