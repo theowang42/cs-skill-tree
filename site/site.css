@@ -146,3 +146,49 @@ html.lock { overflow: hidden; }
 .pick { background: none; }
 html.lock .top, html.lock .home, html.lock .foot { opacity: 0; }
 .quick .chip { background: var(--paper); }
+
+/* ── 首页的选择界面（脚本起来、粒子能画时 html 上有 .globe；否则还是上面那张目录）──
+   整屏：中间是粒子聚成的岗位图标，岗位的名字排在绕着它的轨道上，位置每一帧由脚本摆（transform / opacity / z-index）。
+   正前方的最大，是选中的；它下面是一句话说明和按钮。右边一列编号可以直接跳 */
+.hello-hint, .sel, .ticks { display: none; }
+html.globe, html.globe body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.globe body { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+html.globe.dragging body { cursor: grabbing; }
+html.globe main { max-width: none; padding: 0; }
+html.globe .foot { display: none; }
+html.globe .top { position: fixed; left: 0; right: 0; border: 0; }
+html.globe .home { position: fixed; inset: 0; max-width: none; padding: 0; }
+html.globe .hello { position: absolute; top: 84px; left: max(24px, 5vw); margin: 0; pointer-events: none; }
+html.globe .hello p { display: none; }
+html.globe .hello-hint { display: block; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+html.globe .jobs { position: absolute; inset: 0; display: block; border: 0; pointer-events: none; }
+html.globe .job { position: absolute; top: 0; left: 0; display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; border: 0; white-space: nowrap; animation: none; transition: none; pointer-events: auto; cursor: pointer; will-change: transform, opacity; }
+html.globe .job::before, html.globe .job .br, html.globe .job .meta { display: none; }
+html.globe .job .no { position: absolute; right: 100%; bottom: 14px; width: auto; font: 400 15px/1 var(--mono); color: var(--ink-3); }
+html.globe .job b { font-size: 38px; font-weight: 800; line-height: 1.2; overflow: visible; transition: none; text-shadow: 0 0 6px var(--paper), 0 0 6px var(--paper), 0 0 14px var(--paper); }
+html.globe .job:hover { background: none; }
+html.globe .job:hover b { transform: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+html.globe .job.back { pointer-events: none; }
+html.globe .job.on .no { color: var(--ink); }
+html.globe .job.mine { background: none; color: var(--ink); }
+html.globe .job.mine b { border-bottom: 3px solid var(--ink); }
+html.globe .sel { display: block; position: absolute; left: 50%; top: calc(50% + 28vmin + 34px); width: min(520px, calc(100vw - 32px)); transform: translateX(-50%); text-align: center; cursor: default; }
+.sel-br { margin: 0; font-size: 16px; }
+.sel-meta { margin: 6px 0 0; font: 12px/1.6 var(--mono); color: var(--ink-2); }
+.sel-go { margin-top: 16px; padding: 12px 36px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 700 16px/1.4 var(--sans); cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.sel-go:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+html.globe .ticks { display: flex; flex-direction: column; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); cursor: default; }
+.ticks button { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 3px 0; border: 0; background: none; font: 11px/1.3 var(--mono); color: transparent; cursor: pointer; }
+.ticks button::after { content: ''; width: 12px; height: 1.5px; background: var(--line); transition: width .25s var(--ease), background .25s var(--ease); }
+.ticks button:hover { color: var(--ink-2); }
+.ticks button:hover::after { background: var(--ink); width: 18px; }
+.ticks button.on { color: var(--ink); }
+.ticks button.on::after { width: 28px; background: var(--ink); }
+@media (max-width: 900px) {
+  html.globe .hello { top: 68px; left: 16px; }
+  html.globe .hello h1 { font-size: 26px; }
+  html.globe .job b { font-size: 26px; }
+  html.globe .job .no { font-size: 12px; }
+  .sel-br { font-size: 14px; }
+  html.globe .ticks { display: none; }
+}

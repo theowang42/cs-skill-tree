@@ -1,4 +1,4 @@
-// 粒子阵：几千个小黑点在三维空间里排成一个形状（球、波浪、环面、双螺旋、星系、点阵、土星环），慢慢转。
+// 粒子阵：几千个小黑点在三维空间里排成一个形状（球、波浪、环面、双螺旋、星系、点阵、土星环，或者外面给的任意一堆点），慢慢转。
 // 换页面、切页签、打开详情时，全部散开再聚成另一个形状（morph）；点亮技能时整个阵鼓一下（pulse），并从那一点炸出一圈碎屑（burst）；
 // 离开页面时所有点朝镜头冲过来（warp），到下一页再从外面飞回来聚好。鼠标移动时整个阵跟着偏转，靠近的点让开。
 // 首页和技能树共用这一个文件：首页直接 <script type="module"> 引它，技能树由打包工具带进去。只用黑色，画在一张铺满屏幕、垫在内容后面的 canvas 上。
@@ -73,11 +73,12 @@ function seeded(seed) {
 
 /**
  * 在 canvas 上开一个粒子阵。
- * shape：一开始的形状；arrive：一开始点都在镜头外面，飞回来聚好（接上一页的 warp）；strength：整体浓淡，0 到 1
+ * shape：一开始的形状；arrive：一开始点都在镜头外面，飞回来聚好（接上一页的 warp）；strength：整体浓淡，0 到 1；
+ * control：不自己转，朝哪边由 aim / spinTo / nudge 说了算（首页）
  */
-export function createField(canvas, { shape = 'sphere', arrive = false, strength = 1 } = {}) {
+export function createField(canvas, { shape = 'sphere', arrive = false, strength = 1, control = false } = {}) {
   const ctx = canvas.getContext('2d')
-  const off = { morph() {}, pulse() {}, burst() {}, warp: () => Promise.resolve(), destroy() {} }
+  const off = { live: false, morph() {}, pulse() {}, burst() {}, warp: () => Promise.resolve(), destroy() {}, spinTo() {}, nudge() {}, aim() {}, shape() {}, onFrame() {} }
   if (!ctx || matchMedia('(prefers-reduced-motion: reduce)').matches) return off
 
   let w = 0
@@ -132,6 +133,18 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
       into[i * 3 + 2] = -1.9 + Math.random() * 0.6
     }
   }
+  /** 聚成外面给的一堆点（xyz 连着排的数组）；key 用来认是不是同一堆 */
+  const setPoints = (pts, key) => {
+    current = 'points:' + key
+    const m = pts.length / 3
+    shuffle()
+    for (let i = 0; i < N; i++) {
+      const j = (order[i] % m) * 3
+      target[i * 3] = pts[j]
+      target[i * 3 + 1] = pts[j + 1]
+      target[i * 3 + 2] = pts[j + 2]
+    }
+  }
   setTargets(shape)
   if (arrive) scatter(pos)
   else pos.set(target)
@@ -151,6 +164,13 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
   /** 朝镜头冲：warp 时加快聚拢 */
   let rush = 1
   let spin = 0
+  // control 模式：现在朝哪（yaw 绕竖轴，pitch 前后倾），要转到哪
+  let yaw = 0
+  let pitch = 0
+  let wantYaw = 0
+  let wantPitch = 0
+  /** 每一帧画完粒子后叫一次：给一个把三维点投到屏幕上的函数 */
+  let frameHook = null
   const bits = []
 
   let raf = 0
@@ -163,17 +183,26 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     ctx.clearRect(0, 0, w, h)
     ctx.fillStyle = ctx.strokeStyle = '#111'
 
-    spin += dt * 0.11
+    if (control) {
+      // 走近的那条路转过去
+      let d = (wantYaw - yaw) % TAU
+      if (d > Math.PI) d -= TAU
+      if (d < -Math.PI) d += TAU
+      yaw += d * Math.min(1, dt * 5)
+      pitch += (wantPitch - pitch) * Math.min(1, dt * 5)
+    } else spin += dt * 0.11
     // 鼠标在屏幕哪边，整个阵就往哪边偏一点
     const wantY = mx < 0 ? 0 : (mx / w - 0.5) * 0.7
     const wantX = my < 0 ? 0 : (my / h - 0.5) * 0.45
     tiltY += (wantY - tiltY) * Math.min(1, dt * 2.5)
     tiltX += (wantX - tiltX) * Math.min(1, dt * 2.5)
     shock *= Math.pow(0.04, dt)
-    const cy = Math.cos(spin + tiltY)
-    const sy = Math.sin(spin + tiltY)
-    const cx = Math.cos(-0.32 + tiltX)
-    const sx = Math.sin(-0.32 + tiltX)
+    const ay = control ? yaw + tiltY * 0.25 : spin + tiltY
+    const ax = control ? pitch + tiltX * 0.25 : -0.32 + tiltX
+    const cy = Math.cos(ay)
+    const sy = Math.sin(ay)
+    const cx = Math.cos(ax)
+    const sx = Math.sin(ax)
     const R = Math.min(w, h) * 0.4
     const ox = w / 2
     const oy = h / 2
@@ -222,6 +251,19 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
       ctx.globalAlpha = Math.min(0.85, (0.1 + 0.34 * (d - 0.55)) * strength * (1 + shock))
       const sz = 0.7 + d * 1.15
       ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz)
+    }
+
+    if (frameHook) {
+      ctx.globalAlpha = 1
+      frameHook(ctx, (x, y, z) => {
+        const x1 = x * cy - z * sy
+        const z1 = x * sy + z * cy
+        const y2 = y * cx - z1 * sx
+        const z2 = y * sx + z1 * cx
+        const s = 2.6 / (2.6 + z2)
+        return { x: ox + x1 * R * s, y: oy + y2 * R * s, s, z: z2 }
+      })
+      ctx.fillStyle = ctx.strokeStyle = '#111'
     }
 
     // 炸出来的碎屑：带一截尾巴，受一点重力
@@ -277,6 +319,31 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
   document.addEventListener('visibilitychange', run)
 
   return {
+    live: true,
+    /** 转到让 (x, y, z) 这一点正对镜头 */
+    spinTo(x, y, z) {
+      wantYaw = Math.atan2(x, z) + Math.PI
+      wantPitch = Math.atan2(-y, Math.hypot(x, z))
+    },
+    /** 拖着转 */
+    nudge(dYaw, dPitch) {
+      wantYaw += dYaw
+      wantPitch = Math.max(-1.3, Math.min(1.3, wantPitch + dPitch))
+      yaw = wantYaw
+      pitch = wantPitch
+    },
+    /** 直接说朝哪：慢慢转过去 */
+    aim(y, p) {
+      wantYaw = y
+      wantPitch = p
+    },
+    /** 散开再聚成外面给的一堆点 */
+    shape(pts, key) {
+      if (current !== 'points:' + key) setPoints(pts, key)
+    },
+    onFrame(cb) {
+      frameHook = cb
+    },
     /** 散开再聚成另一个形状 */
     morph(name) {
       if (name !== current) setTargets(name)
