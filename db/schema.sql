@@ -35,6 +35,9 @@ CREATE TABLE skill_steps (
   skill_id  TEXT    NOT NULL REFERENCES skills (id),
   position  INTEGER NOT NULL,
   text      TEXT    NOT NULL CHECK (length(text) > 0),
+  -- 预计几小时、具体做什么（看哪一讲、做哪个练习，可以带链接）。写了的技能每一步都要写，体检会查
+  hours     INTEGER CHECK (hours > 0),
+  detail    TEXT    CHECK (length(detail) > 0),
   PRIMARY KEY (skill_id, position)
 ) STRICT, WITHOUT ROWID;
 

@@ -28,10 +28,21 @@ export interface Skill {
   /** 直接依赖它的技能 */
   dependents: string[]
   /** 学习流程：按顺序的几步，最后一步是实战。每步都能单独点亮，全亮了技能就亮 */
-  steps: string[]
+  steps: Step[]
+  /** 学完大约几小时：每一步加起来；有一步没写就是 null */
+  hours: number | null
   resources: Resource[]
   /** 必学它的职业（含间接） */
   requiredBy: string[]
+}
+
+/** 学习流程的一步 */
+export interface Step {
+  text: string
+  /** 预计几小时 */
+  hours: number | null
+  /** 具体做什么，可以带 [标题](https://…) 链接 */
+  detail: string | null
 }
 
 export interface Area {
@@ -70,6 +81,8 @@ export interface Sub {
   bonus: string[]
   /** 必学的全部技能（含前置）和第几步学 */
   plan: { skillId: string; step: number }[]
+  /** 全部学完大约几小时；有技能没写小时数就是 null */
+  hours: number | null
 }
 
 export interface Roadmap {

@@ -14,6 +14,13 @@ export interface Resource extends Link {
   free: boolean | null
 }
 
+/** 学习流程的一步：标题；写了做法的还有预计几小时、具体做什么（可以带 [标题](https://…) 链接） */
+export interface Step {
+  text: string
+  hours: number | null
+  detail: string | null
+}
+
 export interface Content {
   areas: { id: string; name: string; order: number; skills: string[]; intro: string }[]
   skills: {
@@ -23,7 +30,7 @@ export interface Content {
     requires: string[]
     language: boolean
     intro: string
-    steps: string[]
+    steps: Step[]
     resources: Resource[]
   }[]
   categories: { id: string; name: string; order: number; careers: string[]; intro: string }[]
@@ -116,7 +123,27 @@ function read(file: string, text: string, spec: { meta: Record<string, 'text' | 
       }
       return { label: m![1], url: m![2], kind, free }
     })
-  return { get, list, links, intro }
+  /** 学习流程：- 标题 · 8h，下面不以 - 开头的行是这一步具体做什么 */
+  const steps = (name: string): Step[] => {
+    const s = sections.get(name)
+    const out: Step[] = []
+    s?.lines.forEach((l, i) => {
+      const line = s.line + 1 + i
+      if (!l.startsWith('- ')) {
+        if (!out.length) fail(line, `“${name}”要先写一步（以 - 开头），下面再写这一步做什么`)
+        const rest = l.replace(/\[[^\]]+\]\(https:\/\/[^\s)]+\)/g, '')
+        if (/\]\(|\[[^\]]*\]/.test(rest)) fail(line, '做法里的链接要写成 [标题](https://…)')
+        const last = out[out.length - 1]
+        last.detail = last.detail ? `${last.detail} ${l}` : l
+        return
+      }
+      const m = /^(.+?)(?: · (\d+)h)?$/.exec(l.slice(2).trim())!
+      if (m[1].includes(' · ')) fail(line, '一步写成“- 标题”或“- 标题 · 8h”（预计几小时，整数）')
+      out.push({ text: m[1], hours: m[2] ? Number(m[2]) : null, detail: null })
+    })
+    return out
+  }
+  return { get, list, links, steps, intro }
 }
 
 const CONTENT = new URL('../content/', import.meta.url)
@@ -153,7 +180,7 @@ export function load(root: URL = CONTENT): Content {
       requires: f.get('requires') as string[],
       language: f.get('language') as boolean,
       intro: f.intro,
-      steps: f.list('学习流程'),
+      steps: f.steps('学习流程'),
       resources: f.links('去哪学', true),
     }
   })

@@ -1,13 +1,14 @@
 // 技能树：从“你”往外一层一层长，最外面一层是职业徽章（lib/layout.ts）。白底黑线。
 // 往上长时名字在节点下面，往右长时名字在节点右边；用哪个方向由页面挑（App.tsx）。
 // 技能树页一次画一个领域（页签切换）；职业页只画这个职业要学的技能和它的徽章，画法一样。
-// 每个节点一个图标和名字。点亮了是实心黑，能点是黑框，还够不着是浅灰。和首页一样只用细黑线，不加光芒。
+// 每个节点一个图标和名字，大小按学完要几小时分三档。点亮了是实心黑，能点是黑框，还够不着是浅灰。点亮那一刻从节点炸出一圈粒子（Sparks.tsx）。
 // 每个节点只画一根枝（连到主前置）；悬停或选中时，它的全部前置保持清楚，其余变淡。
 import { memo, useEffect, useMemo, useState } from 'react'
 import type { SkillState } from '../types'
 import { useApp } from '../state'
-import { fromText, hexPath, LABEL_Y, NODE_R, SIDE_X, START_R, subNodeId, TIP_R, type Layout } from '../lib/layout'
+import { fromText, hexPath, LABEL_Y, nodeR, SIDE_X, START_R, subNodeId, TIP_R, type Layout } from '../lib/layout'
 import { frontier, totals } from '../lib/tree'
+import { fx } from './Sparks'
 import { SkillGlyph } from './glyphs'
 import { useCamera } from './useCamera'
 
@@ -31,11 +32,15 @@ interface NodeProps {
   part: number
   /** 名字写在节点右边（往右长的树），不是下面 */
   side: boolean
+  /** 学完大约几小时：决定画多大，往右长的树在名字下面写出来 */
+  hours: number | null
   onClick: (id: string) => void
   onHover: (id: string | null) => void
 }
 
-const Node = memo(function Node({ id, language, x, y, name, icon, state, focused, relation, pulse, part, side, onClick, onHover }: NodeProps) {
+const Node = memo(function Node({ id, language, x, y, name, icon, state, focused, relation, pulse, part, side, hours, onClick, onHover }: NodeProps) {
+  const R = nodeR(hours)
+  const g = R > 31 ? 32 : R < 31 ? 22 : 28
   const cls = ['node', `s-${state}`, focused && 'focused', relation !== 'none' && `r-${relation}`, pulse && 'pulse'].filter(Boolean).join(' ')
   return (
     <g
@@ -49,23 +54,24 @@ const Node = memo(function Node({ id, language, x, y, name, icon, state, focused
     >
       {language ? (
         <>
-          {pulse && <path className="ripple" d={hexPath(NODE_R + 2)} />}
-          <path className="box" d={hexPath(NODE_R + 2)} />
-          {part > 0 && <path className="part" d={hexPath(NODE_R + 8)} pathLength={100} strokeDasharray={`${part * 100} 100`} />}
+          {pulse && <path className="ripple" d={hexPath(R + 2)} />}
+          <path className="box" d={hexPath(R + 2)} />
+          {part > 0 && <path className="part" d={hexPath(R + 8)} pathLength={100} strokeDasharray={`${part * 100} 100`} />}
         </>
       ) : (
         <>
-          {pulse && <circle className="ripple" r={NODE_R} />}
-          <circle className="box" r={NODE_R} />
-          {part > 0 && <circle className="part" r={NODE_R + 6} pathLength={100} strokeDasharray={`${part * 100} 100`} transform="rotate(-90)" />}
+          {pulse && <circle className="ripple" r={R} />}
+          <circle className="box" r={R} />
+          {part > 0 && <circle className="part" r={R + 5} pathLength={100} strokeDasharray={`${part * 100} 100`} transform="rotate(-90)" />}
         </>
       )}
-      <foreignObject x={-14} y={-14} width="28" height="28">
-        <div className="glyph">
-          <SkillGlyph icon={icon} size={28} />
+      <foreignObject x={-g / 2} y={-g / 2} width={g} height={g}>
+        <div className="glyph" style={{ width: g, height: g }}>
+          <SkillGlyph icon={icon} size={g} />
         </div>
       </foreignObject>
-      {side ? <text className="lbl side" x={SIDE_X} y={5}>{name}</text> : <text className="lbl" y={LABEL_Y}>{name}</text>}
+      {side ? <text className="lbl side" x={SIDE_X} y={hours === null ? 5 : -2}>{name}</text> : <text className="lbl" y={LABEL_Y}>{name}</text>}
+      {side && hours !== null && <text className="hrs" x={SIDE_X} y={16}>{state === 'done' ? '已点亮' : `约 ${hours} 小时`}</text>}
     </g>
   )
 })
@@ -161,6 +167,15 @@ export function SkillTree({ layout, onCenter }: { layout: Layout; onCenter: () =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyRequest, measured])
 
+  // 刚点亮的技能：从节点炸出一圈粒子；刚达成的职业：从徽章炸一大圈
+  useEffect(() => {
+    for (const id of pulse) {
+      if (id.startsWith('sub:')) fx.burstAt(cam.svg.current?.querySelector(`[data-sub="${id.slice(4)}"] .seal`), 320, 1.9)
+      else if (states.get(id) === 'done') fx.burstAt(cam.svg.current?.querySelector(`[data-node="${id}"] .box`), 80, 1)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pulse])
+
   // ── 关系 ──
   // 看一个技能：它的全部前置画成黑的。看一个职业：它要学的全部技能。悬停“你”：下一步能点亮的
   // 职业天赋树上画的全是这个职业要学的，看职业就不用再标出来
@@ -221,7 +236,7 @@ export function SkillTree({ layout, onCenter }: { layout: Layout; onCenter: () =
               <g key={`${e.from}>${e.to}`}>
                 <path d={e.d} pathLength={1} style={growDelay(n.x, n.y)} className={`edge ${state}${edgeLens(e.from, e.to)}`} />
                 {/* 两头都点亮了：一道光沿着枝条往外流 */}
-                {state === 'e-done' && <path d={e.d} pathLength={100} className="edge-light" style={{ animationDelay: `${Math.round(Math.hypot(n.x, n.y) * 0.8)}ms` }} />}
+                {state !== 'e-locked' && <path d={e.d} pathLength={100} className={`edge-light${state === 'e-open' ? ' open' : ''}`} style={{ animationDelay: `${Math.round(Math.hypot(n.x, n.y) * 0.8)}ms` }} />}
               </g>
             )
           })}
@@ -285,6 +300,7 @@ export function SkillTree({ layout, onCenter }: { layout: Layout; onCenter: () =
                 pulse={pulse.has(s.id)}
                 part={(steps.get(s.id)?.length ?? 0) / (s.steps.length || 1)}
                 side={side}
+                hours={s.hours}
                 onClick={onNode}
                 onHover={setHover}
               />

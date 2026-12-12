@@ -152,7 +152,7 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
     GROWTH.map(([id, trend], k) => {
       const c = subs.get(id)!
       const cat = rm.categories.find((x) => x.subIds.includes(id))!
-      return `<a class="job" href="career/${c.id}/" data-id="${c.id}" data-name="${esc(c.name)}" data-cat="${esc(cat.name)}" data-intro="${esc(c.intro)}" style="--i:${k + 1}"><span class="no">${String(k + 1).padStart(2, '0')}</span><span class="nm"><b>${esc(c.name)}</b><span class="br">${esc(c.brief)}</span></span><span class="meta"><span class="tr t-${ARROW[trend].length > 1 ? 'hot' : trend === '下滑' ? 'down' : 'mid'}">${ARROW[trend]} ${trend}</span><span class="ct"><span class="tag">在学 · </span>${esc(cat.name)} · ${c.plan.length} 个技能</span></span></a>`
+      return `<a class="job" href="career/${c.id}/" data-id="${c.id}" data-name="${esc(c.name)}" data-cat="${esc(cat.name)}" data-intro="${esc(c.intro)}" data-brief="${esc(c.brief)}" data-trend="${ARROW[trend]} ${trend}" data-no="${String(k + 1).padStart(2, '0')}" style="--i:${k + 1}"><span class="ic" hidden>${icon(c.icon)}</span><span class="no">${String(k + 1).padStart(2, '0')}</span><span class="nm"><b>${esc(c.name)}</b><span class="br">${esc(c.brief)}</span></span><span class="meta"><span class="tr t-${ARROW[trend].length > 1 ? 'hot' : trend === '下滑' ? 'down' : 'mid'}">${ARROW[trend]} ${trend}</span><span class="ct"><span class="tag">在学 · </span>${esc(cat.name)} · ${c.plan.length} 个技能${c.hours ? ` · 约 ${c.hours.toLocaleString('en-US')} 小时` : ''}</span></span></a>`
     }).join('')
 
   // ── 首页：问题“你想学什么”，下面一张目录，一行一个岗位，一屏放下。点一行，它从原地放大铺满屏幕：它是什么、它的技能树；点“就学这个”记下来，进这条路线 ──
@@ -161,6 +161,8 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
     const data = {
       careers: Object.fromEntries(rm.subs.map((c) => [c.id, c.plan.map((p) => p.skillId)])),
       up: Object.fromEntries(rm.skills.map((s) => [s.id, [...tree.ancestors(s.id)]])),
+      // 写了小时数的技能各要几小时：岗位的技能都写了，就按小时说还差多少
+      hours: Object.fromEntries(rm.skills.filter((s) => s.hours !== null).map((s) => [s.id, s.hours])),
     }
     // 技能树的脚本、样式和数据（从首页出发的路径）：打开一个岗位的详情时先下好，点“就学这个”就不用等
     const appFiles = [...[...app.matchAll(/(?:src|href)="\.\.\/\.\.\/([^"]+)"/g)].map((m) => m[1]), 'tree/data/roadmap.json']
@@ -180,9 +182,16 @@ try {
 } catch {}
 </script>
 <svg width="0" height="0" class="defs" aria-hidden="true">${[...new Set(rm.subs.flatMap((c) => [...tree.closures.get(c.id)!]))].map((id) => `<symbol id="i-${id}" viewBox="0 0 24 24">${icon(sk(id).icon)}</symbol>`).join('')}</svg>
+<canvas class="dust" aria-hidden="true"></canvas>
 <div class="home">
-  <div class="hello"><h1>你想学什么？</h1><p>${rm.subs.length} 个岗位，按近几年招聘需求涨得多少排（估算）</p></div>
+  <div class="hello"><h1>你想学什么？</h1><span class="hello-hint">左右拖动或滚动换一个 · 点名字打开</span><p>${rm.subs.length} 个岗位，按近几年招聘需求涨得多少排（估算）</p></div>
   <div class="jobs" style="--n:${rm.subs.length};--half:${Math.ceil(rm.subs.length / 2)}">${rows()}</div>
+  <div class="sel" aria-live="polite">
+    <p class="sel-br"></p>
+    <p class="sel-meta"></p>
+    <button type="button" class="sel-go">看这个岗位</button>
+  </div>
+  <nav class="ticks" aria-hidden="true">${GROWTH.map(([id], k) => `<button type="button" tabindex="-1" data-id="${id}">${String(k + 1).padStart(2, '0')}</button>`).join('')}</nav>
 </div>
 <aside class="pick" aria-label="岗位详情" inert>
   <button type="button" class="x" aria-label="关闭"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
@@ -292,7 +301,12 @@ function render() {
   }
   if (current) {
     const { total, left } = count(current)
-    pick.querySelector('.pk-meta').textContent = job(current).dataset.cat + ' · ' + total + ' 个技能' + (left === 0 ? ' · 已达成' : left < total ? ' · 还差 ' + left + ' 个' : '')
+    // 这个岗位的技能都写了小时数：按小时说，比数个数实在
+    const need = D.careers[current], l = lit()
+    const known = need.every((s) => s in D.hours)
+    const sum = (ids) => ids.reduce((a, s) => a + D.hours[s], 0).toLocaleString('en-US')
+    pick.querySelector('.pk-meta').textContent = job(current).dataset.cat + ' · ' + total + ' 个技能' + (known ? ' · 约 ' + sum(need) + ' 小时' : '') +
+      (left === 0 ? ' · 已达成' : left < total ? (known ? ' · 还差约 ' + sum(need.filter((s) => !l.has(s))) + ' 小时' : ' · 还差 ' + left + ' 个') : '')
   }
 }
 /** 会了：连前置一起点亮。点错了再点一下：连依赖它的一起熄灭（和技能树里的规则一样） */
@@ -307,7 +321,8 @@ for (const b of pick.querySelectorAll('.quick .chip')) b.addEventListener('click
 for (const j of jobs) {
   j.addEventListener('click', (e) => {
     e.preventDefault()
-    choose(j.dataset.id)
+    // 轨道上：点没选中的先转过来，点选中的才打开
+    if (!window.globePick || window.globePick(j.dataset.id)) choose(j.dataset.id)
   })
 }
 pick.querySelector('.x').addEventListener('click', () => choose(null))
@@ -317,10 +332,224 @@ pick.querySelector('.go').addEventListener('click', () => {
 })
 render()
 </script>
+<script type="module">
+/* 首页的选择界面（粒子阵见 site/particles.js，和技能树共用）：
+   屏幕中间，几千个点聚成当前岗位的图标，有厚度，慢慢左右摆；20 个岗位按需求从高到低排在绕着它的一条轨道上，正前方那个就是选中的。
+   拖动、滚轮、方向键、右边的编号都能换；每换一个，点全部散开，再聚成下一个岗位的图标。
+   点选中的名字或按回车，粒子聚成另一个形状，详情打开；关上变回图标。点“就学这个”，所有点朝镜头冲出去，再进岗位页。
+   没有脚本、或系统设置了减少动画时，还是那张一行一个岗位的目录 */
+import { createField, SHAPES } from './particles.js'
+const field = createField(document.querySelector('.dust'), { shape: 'sphere', arrive: true, strength: 1.3, control: true })
+if (field.live) {
+  const root = document.documentElement
+  root.classList.add('globe')
+  const pick = document.querySelector('.pick')
+  const jobs = [...document.querySelectorAll('.job')]
+  const ticks = [...document.querySelectorAll('.ticks button')]
+  const N = jobs.length
+  const TAU = Math.PI * 2
+  // 轨道：一个朝镜头倾过来的椭圆。A 左右多宽（窄屏收一点），B 上下多高，D 前后多深，C 整体往上提多少
+  const B = 0.75, C = -0.2, D = 0.55
+  const wide = () => Math.min(1.3, (innerWidth * 0.44) / (Math.min(innerWidth, innerHeight) * 0.4))
+  const orbit = (a, A) => [Math.sin(a) * A, C + B * Math.cos(a), -Math.cos(a) * D]
+  /** 第 i 个岗位离选中的差 d 个（可以是小数，带正负）时在轨道上的角度：正前方附近拉开，背面挤一点 */
+  const angle = (d) => Math.sign(d) * Math.PI * Math.pow(Math.abs(d) / (N / 2), 0.74)
+  const wrap = (d) => ((((d + N / 2) % N) + N) % N) - N / 2
+
+  // 把每个岗位的图标画到一张小画布上，从有墨的像素里取点：七成聚成图标（前后两面加中间一层，有厚度），两成撒在轨道上，一成散在外圈
+  const S = 200, M = 7000
+  const cloud = (svg) => new Promise((done) => {
+    const g = svg.cloneNode(true)
+    g.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    g.setAttribute('width', S)
+    g.setAttribute('height', S)
+    const img = new Image()
+    img.onerror = () => done(null)
+    img.onload = () => {
+      const c = document.createElement('canvas')
+      c.width = c.height = S
+      const x = c.getContext('2d', { willReadFrequently: true })
+      x.drawImage(img, 0, 0, S, S)
+      const px = x.getImageData(0, 0, S, S).data
+      const ink = []
+      for (let i = 3; i < px.length; i += 4) if (px[i] > 110) ink.push((i - 3) / 4)
+      if (!ink.length) return done(null)
+      const A = wide()
+      const out = new Float32Array(M * 3)
+      for (let k = 0; k < M; k++) {
+        let p
+        const kind = k % 10
+        if (kind < 7) {
+          const q = ink[Math.floor(Math.random() * ink.length)]
+          const z = k % 3 ? (k % 2 ? 0.12 : -0.12) : (Math.random() * 2 - 1) * 0.12
+          p = [(((q % S) + Math.random()) / S * 2 - 1) * 0.66, ((Math.floor(q / S) + Math.random()) / S * 2 - 1) * 0.66 - 0.04, z]
+        } else if (kind < 9) {
+          const a = Math.random() * TAU
+          const j = 1 + (Math.random() - 0.5) * 0.09
+          p = orbit(a, A * j)
+          p[1] += (Math.random() - 0.5) * 0.04
+        } else {
+          const a = Math.random() * TAU
+          const y = Math.random() * 2 - 1
+          const rr = (1.5 + Math.random() * 0.7) * Math.sqrt(1 - y * y)
+          p = [Math.cos(a) * rr * 1.4, y * 1.6, Math.sin(a) * rr * 0.45 + 0.5]
+        }
+        out.set(p, k * 3)
+      }
+      done(out)
+    }
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(g))
+  })
+  const clouds = []
+  const sculpt = () => { if (!open() && clouds[sel]) field.shape(clouds[sel], sel) }
+
+  const el = (c) => document.querySelector('.sel-' + c)
+  let sel = Math.max(0, jobs.findIndex((j) => j.classList.contains('mine')))
+  /** 轨道现在转到哪（小数），慢慢追上 sel */
+  let at = sel
+  const open = () => pick.classList.contains('open')
+  const show = () => {
+    const j = jobs[sel]
+    jobs.forEach((x, i) => x.classList.toggle('on', i === sel))
+    ticks.forEach((x, i) => x.classList.toggle('on', i === sel))
+    el('br').textContent = j.dataset.intro
+    const { total, left } = count(j.dataset.id)
+    el('meta').textContent = j.dataset.no + ' / ' + N + ' · ' + j.dataset.trend + ' · ' + j.querySelector('.ct').textContent.replace('在学 · ', '') + (left === 0 ? ' · 已达成' : left < total ? ' · 已点亮 ' + (total - left) + ' 个' : '')
+    el('go').textContent = j.classList.contains('mine') ? '继续学这个' : '看这个岗位'
+    sculpt()
+  }
+  const select = (i) => {
+    const next = ((i % N) + N) % N
+    if (next === sel) return
+    sel = next
+    field.pulse(0.1)
+    show()
+  }
+  show()
+  // 先做选中的那个，其余的一个个补上
+  ;(async () => {
+    for (const i of [sel, ...jobs.keys()]) {
+      if (clouds[i]) continue
+      clouds[i] = await cloud(jobs[i].querySelector('.ic svg'))
+      if (i === sel) sculpt()
+    }
+  })()
+
+  /** 点轨道上的一个岗位：已经选中的就打开（返回 true），没选中的先转过来 */
+  let moved = false
+  window.globePick = (id) => {
+    if (moved) return false
+    const i = jobs.findIndex((j) => j.dataset.id === id)
+    if (i === sel) return true
+    select(i)
+    return false
+  }
+  el('go').addEventListener('click', () => choose(jobs[sel].dataset.id))
+  for (const t of ticks) t.addEventListener('click', () => select(jobs.findIndex((j) => j.dataset.id === t.dataset.id)))
+
+  // 每一帧：轨道追上选中的岗位，把名字摆到轨道上各自的位置。前面的大而黑，转到后面的小而淡、点不到；再把轨道画成一圈细线，每个岗位一个小点
+  let down = null
+  let then = performance.now()
+  field.onFrame((ctx, project) => {
+    const now = performance.now()
+    const dt = Math.min(0.05, (now - then) / 1000)
+    then = now
+    if (!down) at += wrap(sel - at) * Math.min(1, dt * 7)
+    field.aim(Math.sin(now / 2300) * 0.2, Math.sin(now / 3700) * 0.05)
+    const A = wide()
+    const pts = jobs.map((j, i) => {
+      const d = wrap(i - at)
+      const a = angle(d)
+      const p = project(...orbit(a, A))
+      const f = Math.max(0, 1 - Math.abs(d))
+      const k = Math.max(0.34, Math.min(0.66, 0.34 + (p.s - 0.82) * 0.72)) * (innerWidth < 700 ? 0.72 : 1)
+      j.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (k + (1 - k) * f).toFixed(3) + ')'
+      j.style.opacity = Math.max(f, Math.max(0.07, Math.min(0.8, 0.42 - p.z * 0.9))).toFixed(2)
+      j.style.zIndex = Math.round(100 - p.z * 50)
+      j.classList.toggle('back', p.z > 0.2 && f === 0)
+      return p
+    })
+    if (open()) return
+    ctx.lineWidth = 1
+    ctx.strokeStyle = ctx.fillStyle = '#111'
+    let a0 = project(...orbit(0, A))
+    for (let i = 1; i <= 120; i++) {
+      const a = (i / 120) * TAU
+      const b = project(...orbit(a, A))
+      // 正前方那一小段不画，让给名字
+      const near = Math.min(a, TAU - a)
+      ctx.globalAlpha = near < 0.42 ? 0 : Math.max(0.05, 0.3 - b.z * 0.4)
+      ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+      a0 = b
+    }
+    pts.forEach((p, i) => {
+      if (i === sel) return
+      ctx.globalAlpha = Math.max(0.15, 0.7 - p.z * 0.9)
+      ctx.beginPath(); ctx.arc(p.x, p.y + 16 * p.s, 2.2 * p.s, 0, TAU); ctx.fill()
+    })
+  })
+
+  // 横着拖：轨道跟着手转，松手停在最近的那个岗位上；滚轮、方向键一个一个换
+  addEventListener('pointerdown', (e) => { if (!open() && !e.target.closest('.sel, .ticks, .top')) { down = { x: e.clientX }; moved = false } })
+  addEventListener('pointermove', (e) => {
+    if (!down) return
+    const dx = e.clientX - down.x
+    if (!moved && Math.abs(dx) < 6) return
+    moved = true
+    root.classList.add('dragging')
+    at -= dx / Math.max(220, innerWidth * 0.28)
+    down.x = e.clientX
+    const near = ((Math.round(at) % N) + N) % N
+    if (near !== sel) { sel = near; show() }
+  })
+  const up = () => {
+    if (down && moved) setTimeout(() => { moved = false }, 0)
+    down = null
+    root.classList.remove('dragging')
+  }
+  addEventListener('pointerup', up)
+  addEventListener('pointercancel', up)
+  let wheelAt = 0
+  addEventListener('wheel', (e) => {
+    if (open()) return
+    e.preventDefault()
+    const now = performance.now()
+    if (now - wheelAt < 170 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 8) return
+    wheelAt = now
+    select(sel + (e.deltaY + e.deltaX > 0 ? 1 : -1))
+  }, { passive: false })
+  addEventListener('keydown', (e) => {
+    if (open() || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); select(sel + 1) }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); select(sel - 1) }
+    else if (e.key === 'Enter' && !e.target.closest('button, a')) choose(jobs[sel].dataset.id)
+  })
+
+  // 打开详情：聚成另一个形状，从名字那里炸一圈；关上变回图标
+  const boom = (node, n, power) => { const r = node.getBoundingClientRect(); field.burst(r.left + r.width / 2, r.top + r.height / 2, n, power); field.pulse(0.3 * power) }
+  let was = false
+  new MutationObserver(() => {
+    if (open() === was) return
+    was = open()
+    if (was) { field.morph(SHAPES[[0, 2, 3, 4, 5, 6][sel % 6]]); boom(jobs[sel], 70, 1.1) }
+    else show()
+  }).observe(pick, { attributes: true, attributeFilter: ['class'] })
+  for (const b of pick.querySelectorAll('.quick .chip')) b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') === 'true') boom(b, 30, 0.7) })
+  pick.querySelector('.go').addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    const href = e.currentTarget.href
+    boom(e.currentTarget, 140, 1.6)
+    field.warp().then(() => { location.href = href })
+  })
+}
+</script>
 `,
     })
   }
 
+  /** 做法里的 [标题](https://…) 写成链接 */
+  const md = (t: string) => esc(t).replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" rel="noopener">$1</a>')
   /** 职业页、技能页 HTML 里的一个小节 */
   const list = (title: string, items: string[]) => (items.length ? `<h2>${title}</h2><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>` : '')
 
@@ -349,7 +578,8 @@ ${list('可以参考的开源项目', c.projects.map((l) => `<a href="${esc(l.ur
     const pre = s.prerequisites.map(sk)
     const desc =
       `${s.intro}` +
-      (s.steps.length ? `分 ${s.steps.length} 步学：${s.steps.join('、')}。` : '') +
+      (s.steps.length ? `分 ${s.steps.length} 步学：${s.steps.map((x) => x.text).join('、')}。` : '') +
+      (s.hours ? `全部学完大约 ${s.hours} 小时。` : '') +
       (pre.length ? `前置：${pre.map((x) => x.name).join('、')}。` : '不需要前置，可以直接开始。')
     put({
       path: `skill/${s.id}/`,
@@ -359,7 +589,7 @@ ${list('可以参考的开源项目', c.projects.map((l) => `<a href="${esc(l.ur
       app,
       body: `<h1>${esc(s.name)}</h1>
 <p>${esc(s.intro)}</p>
-${list('学习流程', s.steps.map(esc))}
+${list('学习流程', s.steps.map((x) => `<b>${esc(x.text)}</b>${x.hours ? `（约 ${x.hours} 小时）` : ''}${x.detail ? `：${md(x.detail)}` : ''}`))}
 ${list('去哪学', s.resources.map((l) => `<a href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a> ${esc(l.kind)} · ${l.free ? '免费' : '付费'}`))}`,
     })
   }

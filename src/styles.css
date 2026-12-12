@@ -1296,3 +1296,292 @@ button.danger {
 .start-lbl { font-size: 11px; font-weight: 500; text-anchor: middle; dominant-baseline: middle; fill: var(--ink-2); pointer-events: none; }
 .start.lit .start-lbl { fill: var(--paper); opacity: 0.8; }
 .start:hover .start-ring, .start:focus-visible .start-ring { stroke-width: 4; }
+
+/* ═════════════ 粒子阵 ═════════════
+   铺满屏幕，垫在树的后面：节点有白底、名字有白边，压在粒子上面读得清。画法见 site/particles.js（和首页共用）。 */
+.sparks {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 树的底是透明的，粒子从后面透出来 */
+.web-wrap {
+  background: none;
+}
+
+/* ═════════════ 小时数、下一步、每一步做什么 ═════════════ */
+
+/* 往右长的树：名字下面一行小字，学完大约几小时 */
+.node .hrs {
+  fill: var(--ink-3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.node.s-available .hrs,
+.node.s-done .hrs {
+  fill: var(--ink-2);
+}
+
+/* 顶栏：这条路线还差约几小时 */
+.brand-name {
+  white-space: nowrap;
+}
+
+.brand-hours {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.brand-hours b {
+  color: var(--ink);
+}
+
+.bh-bar {
+  width: 72px;
+  height: 4px;
+  background: var(--line-2);
+  overflow: hidden;
+}
+
+.bh-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.6s var(--ease);
+}
+
+/* 下一步：职业页左下角，现在就能学的技能 */
+.next-up {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 264px;
+  padding: 12px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  animation: detail-in 0.4s var(--ease) 0.5s backwards;
+}
+
+.next-up h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 2px 2px;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: var(--ink-2);
+}
+
+.next-up h3 small {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+
+.next-up button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 7px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 14px;
+  text-align: left;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.next-up button:hover {
+  border-color: var(--ink);
+  background: var(--wash);
+  transform: translateX(2px);
+}
+
+.nu-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.nu-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nu-h {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  margin-right: 10px;
+}
+
+/* 学习流程：每一步一格，标题一行（序号、名字、几小时），下面是具体做什么 */
+.flow li {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  transition: border-color 0.2s var(--ease);
+}
+
+.flow li:has(button:hover:not(:disabled)) {
+  border-color: var(--ink);
+}
+
+.flow li.done {
+  border-color: var(--ink);
+}
+
+.flow button {
+  border: 0;
+  background: none;
+  font-weight: 700;
+}
+
+.flow.locked li {
+  border-color: var(--line-2);
+}
+
+.step-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.step-h {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.step-detail {
+  margin: 0;
+  padding: 0 12px 11px 46px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+
+.step-detail a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+.flow li.done .step-detail {
+  color: var(--ink-3);
+}
+
+/* 锁着的技能：做法照样读得清，只是不能打勾 */
+.flow.locked button {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+.flow.locked .dot {
+  border-style: dashed;
+}
+
+/* 去哪学：一行一个，右边写类型和是否免费 */
+.links.res li + li {
+  margin-top: 6px;
+}
+
+.links.res a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  font-size: 14.5px;
+  font-weight: 700;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+
+.links.res a:hover {
+  border-color: var(--ink);
+  border-bottom-width: 1px;
+  background: var(--wash);
+}
+
+.links.res small {
+  flex: none;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+@media (max-width: 760px) {
+  .brand-hours .bh-bar {
+    display: none;
+  }
+
+  .brand-hours {
+    font-size: 12px;
+  }
+
+  /* 手机顶栏放不下：有小时数时只留小时数 */
+  .brand.has-hours .brand-count {
+    display: none;
+  }
+
+  .brand {
+    min-width: 0;
+  }
+
+  .brand-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 手机上“下一步”横着排在顶栏下面（树从底下往上长，底下是“你”，不能挡） */
+  .next-up {
+    top: 66px;
+    left: 10px;
+    right: 10px;
+    bottom: auto;
+    width: auto;
+    flex-direction: row;
+    padding: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .next-up h3 {
+    display: none;
+  }
+
+  .next-up button {
+    flex: none;
+  }
+}

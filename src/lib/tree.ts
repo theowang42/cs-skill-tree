@@ -65,6 +65,27 @@ export function frontier(tree: Tree, states: Map<string, SkillState>): string[] 
   return [...states].filter(([, s]) => s === 'available').map(([id]) => id).sort((a, b) => tree.skill(b).weight - tree.skill(a).weight)
 }
 
+/** 一个技能还差大约几小时：点亮了是 0；没点亮的减掉做完的步骤；没写小时数的不知道（null） */
+export function hoursLeft(tree: Tree, id: string, lit: Lit, steps: ReadonlyMap<string, readonly number[]>): number | null {
+  const s = tree.skill(id)
+  if (s.hours === null) return null
+  if (lit.has(id)) return 0
+  const done = new Set(steps.get(id) ?? [])
+  return s.steps.reduce((a, st, i) => a + (done.has(i + 1) ? 0 : st.hours ?? 0), 0)
+}
+
+/** 一个职业一共大约几小时、还差几小时；有技能没写小时数就是 null */
+export function subHours(tree: Tree, subId: string, lit: Lit, steps: ReadonlyMap<string, readonly number[]>): { total: number; left: number } | null {
+  const total = tree.subs.get(subId)!.hours
+  if (total === null) return null
+  let left = 0
+  for (const id of tree.closures.get(subId)!) left += hoursLeft(tree, id, lit, steps)!
+  return { total, left }
+}
+
+/** 小时数写给人看：1,539 小时 */
+export const fmtHours = (h: number) => `${h.toLocaleString('en-US')} 小时`
+
 export function totals(states: Map<string, SkillState>) {
   const t = { total: states.size, done: 0, available: 0, locked: 0 }
   for (const st of states.values()) t[st]++

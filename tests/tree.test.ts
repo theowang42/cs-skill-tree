@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from '../scripts/db.ts'
 import { getRoadmap } from '../scripts/roadmap.ts'
-import { Tree, clean, cleanSteps, computeStates, frontier, plan, subProgress } from '../src/lib/tree.ts'
+import { Tree, clean, cleanSteps, computeStates, frontier, hoursLeft, plan, subHours, subProgress } from '../src/lib/tree.ts'
 import { parseFile, toFile } from '../src/lib/progress.ts'
 import { decodeShare, encodeShare } from '../src/lib/share.ts'
 
@@ -75,4 +75,19 @@ test('学习流程的进度：只留没点亮、步数对得上、还没做完�
     ['cs61a', [1, 2, 3, 4, 5]], // 全做完却没点亮：内容改过步数
   ])
   assert.deepEqual(cleanSteps(tree, new Set(['docker']), steps), new Map([['sql', [1, 3]]]))
+})
+
+test('还差几小时：点亮了是 0，做完的步骤减掉；没写小时数的不知道', () => {
+  const sql = tree.skill('sql')
+  assert.equal(hoursLeft(tree, 'sql', new Set(), new Map()), sql.hours)
+  assert.equal(hoursLeft(tree, 'sql', new Set(), new Map([['sql', [1, 2]]])), sql.hours! - sql.steps[0].hours! - sql.steps[1].hours!)
+  assert.equal(hoursLeft(tree, 'sql', new Set(['cs61a', 'python', 'sql']), new Map()), 0)
+  const unknown = tree.roadmap.skills.find((s) => s.hours === null)!
+  assert.equal(hoursLeft(tree, unknown.id, new Set(), new Map()), null)
+
+  const all = subHours(tree, 'backend', new Set(), new Map())!
+  assert.deepEqual(all, { total: tree.subs.get('backend')!.hours, left: tree.subs.get('backend')!.hours })
+  assert.equal(subHours(tree, 'backend', new Set(['linux']), new Map())!.left, all.total - tree.skill('linux').hours!)
+  assert.equal(subHours(tree, 'backend', new Set(tree.closures.get('backend')), new Map())!.left, 0)
+  assert.equal(subHours(tree, tree.roadmap.subs.find((s) => s.hours === null)!.id, new Set(), new Map()), null)
 })

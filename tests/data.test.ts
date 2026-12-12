@@ -100,3 +100,26 @@ test('每个技能都有 4 到 6 步的学习流程，资源都标好类型', ()
   assert.match(messages, /docker 的学习流程有 3 步，要 4 到 6 步/)
   assert.match(messages, /docker 的“去哪学”里，每个链接都要标上类型/)
 })
+
+test('学习流程的一步：标题、几小时、具体做什么；写了就每一步都写，小时数加起来是技能和职业的总数', () => {
+  const content = load()
+  const docker = content.skills.find((s) => s.id === 'docker')!
+  assert.deepEqual(docker.steps.map((s) => s.text), ['镜像和容器', '写 Dockerfile', '端口、变量和数据卷', '排查容器问题', '把自己的项目容器化'])
+  assert.ok(docker.steps.every((s) => s.hours! > 0 && s.detail))
+  // 做法可以写几行，里面的链接照留
+  assert.match(content.skills.find((s) => s.id === 'linux')!.steps[1].detail!, /\[权限一章\]\(https:\/\/linuxcommand\.org\/tlcl\.php\)/)
+
+  const roadmap = getRoadmap(build(content))
+  const skill = (id: string) => roadmap.skills.find((s) => s.id === id)!
+  assert.equal(skill('docker').hours, docker.steps.reduce((a, s) => a + s.hours!, 0))
+  const backend = roadmap.subs.find((s) => s.id === 'backend')!
+  assert.equal(backend.hours, backend.plan.reduce((a, p) => a + skill(p.skillId).hours!, 0))
+  // 有技能没写小时数的职业：不知道，不硬凑
+  assert.ok(roadmap.subs.some((s) => s.hours === null))
+
+  // 只写了一部分：体检报错
+  docker.steps[0] = { ...docker.steps[0], hours: null, detail: null }
+  assert.match(check(build(content)).map((f) => f.message).join('\n'), /docker 的学习流程只有一部分写了小时数和做法/)
+  assert.match(loadWith('skills/docker.md', (t) => t.replace('· 3h', '· 三小时 · 3h')), /docker\.md:\d+：一步写成/)
+  assert.match(loadWith('skills/linux.md', (t) => t.replace('](https://linuxcommand', '](http://linuxcommand')), /linux\.md:\d+：做法里的链接要写成/)
+})
