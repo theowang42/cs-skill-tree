@@ -23,7 +23,7 @@ test('站内链接都指向存在的页面或文件', () => {
     const dir = posix.dirname(path)
     for (const [, href] of html.matchAll(/(?:href|src|poster)="([^"]+)"/g)) {
       if (/^(https?:|mailto:|data:|#)/.test(href)) continue
-      const target = posix.normalize(posix.join(dir, href.split('#')[0])).replace(/\/$/, '')
+      const target = posix.normalize(posix.join(dir, href.split('#')[0].split('?')[0])).replace(/\/$/, '')
       if (target === 'tree' || target.startsWith('tree/')) continue
       const ok = target === '.' ? site.has('index.html') : site.has(`${target}/index.html`) || assets.has(target)
       assert.ok(ok, `${path} → ${href}`)
