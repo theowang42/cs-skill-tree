@@ -156,7 +156,7 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
       return `<a class="job" href="career/${c.id}/" data-id="${c.id}" data-name="${esc(c.name)}" data-cat="${esc(cat.name)}" data-intro="${esc(c.intro)}" data-brief="${esc(c.brief)}" data-trend="${ARROW[trend]} ${trend}" data-no="${String(k + 1).padStart(2, '0')}" style="--i:${k + 1}"><span class="ic" hidden>${icon(c.icon)}</span><span class="no">${String(k + 1).padStart(2, '0')}</span><span class="nm"><b>${esc(c.name)}</b><span class="br">${esc(c.brief)}</span></span><span class="meta"><span class="tr t-${ARROW[trend].length > 1 ? 'hot' : trend === '下滑' ? 'down' : 'mid'}">${ARROW[trend]} ${trend}</span><span class="ct"><span class="tag">在学 · </span>${esc(cat.name)} · ${c.plan.length} 个技能${c.hours ? ` · 约 ${c.hours.toLocaleString('en-US')} 小时` : ''}</span></span></a>`
     }).join('')
 
-  // ── 首页：问题“你想学什么”，下面一张目录，一行一个岗位，一屏放下。点一行，它从原地放大铺满屏幕：它是什么、它的技能树；点“就学这个”记下来，进这条路线 ──
+  // ── 首页：问题“你想做什么工作”，下面一张目录，一行一个岗位，一屏放下。点一行，它从原地放大铺满屏幕：它是什么、它的技能树；点“就学这个”记下来，进这条路线 ──
   {
     // 首页的脚本要用的：每个岗位要学的技能，每个技能的全部前置（点亮它就连前置一起点亮，熄灭它就连依赖它的一起熄灭）
     const data = {
@@ -169,7 +169,7 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
     const appFiles = [...[...app.matchAll(/(?:src|href)="\.\.\/\.\.\/([^"]+)"/g)].map((m) => m[1]), 'tree/data/roadmap.json']
     put({
       path: '',
-      title: `你想学什么？${rm.subs.length} 个计算机岗位，各要学哪些技能 | ${NAME}`,
+      title: `你想做什么工作？${rm.subs.length} 个计算机岗位，各要学哪些技能 | ${NAME}`,
       description: `${rm.subs.length} 个计算机岗位，各要学哪些技能、按什么顺序学、去哪免费学。点亮你会的，看离岗位还差几个。免费，不用注册。`,
       body: `
 <script>
@@ -185,7 +185,7 @@ try {
 <svg width="0" height="0" class="defs" aria-hidden="true">${[...new Set(rm.subs.flatMap((c) => [...tree.closures.get(c.id)!]))].map((id) => `<symbol id="i-${id}" viewBox="0 0 24 24">${icon(sk(id).icon)}</symbol>`).join('')}</svg>
 <canvas class="dust" aria-hidden="true"></canvas>
 <div class="home">
-  <div class="hello"><h1>你想学什么？</h1><span class="hello-hint">左右拖动或滚动换一个 · 点名字打开</span><p>${rm.subs.length} 个岗位，按近几年招聘需求涨得多少排（估算）</p></div>
+  <div class="hello"><h1>你想做什么工作？</h1><span class="hello-hint">左右拖动或滚动换一个 · 点名字看要学什么</span><p>${rm.subs.length} 个岗位，按近几年招聘需求涨得多少排（估算）</p></div>
   <div class="jobs" style="--n:${rm.subs.length};--half:${Math.ceil(rm.subs.length / 2)}">${rows()}</div>
   <div class="sel" aria-live="polite">
     <p class="sel-br"></p>
