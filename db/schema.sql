@@ -11,6 +11,8 @@ CREATE TABLE areas (
   -- 绕圆一圈的顺序
   position  INTEGER NOT NULL UNIQUE,
   name      TEXT    NOT NULL UNIQUE,
+  -- 这个领域的颜色：节点、枝条、页签都用它
+  color     TEXT    NOT NULL UNIQUE CHECK (color GLOB '#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
   intro     TEXT    NOT NULL CHECK (length(intro) > 0)
 ) STRICT;
 
@@ -35,6 +37,9 @@ CREATE TABLE skill_steps (
   skill_id  TEXT    NOT NULL REFERENCES skills (id),
   position  INTEGER NOT NULL,
   text      TEXT    NOT NULL CHECK (length(text) > 0),
+  -- 预计几小时、具体做什么（看哪一讲、做哪个练习，可以带链接）。写了的技能每一步都要写，体检会查
+  hours     INTEGER CHECK (hours > 0),
+  detail    TEXT    CHECK (length(detail) > 0),
   PRIMARY KEY (skill_id, position)
 ) STRICT, WITHOUT ROWID;
 

@@ -71,7 +71,7 @@ function layout(p: Page): string {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${SITE}og.jpg">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#090b11">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='15' y='15' width='70' height='70' rx='8' fill='%23111'/></svg>">
 ${p.app === undefined ? `<link rel="stylesheet" href="${root}site.css">` : `${p.app}\n<link rel="preload" href="${root}tree/data/roadmap.json" as="fetch" crossorigin>`}
 ${ld}
@@ -118,7 +118,7 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
     const at = (id: string) => l.nodes.get(id)!
     const delay = (y: number) => `style="animation-delay:${Math.round(-y * 0.55)}ms"`
     const move = (x: number, y: number) => `transform="translate(${P(x, y).join(',')})"`
-    // 小树没有名字，枝条直接连到节点中心（节点是白底，盖住线头）：父节点往前一点拐过去，再到孩子
+    // 小树没有名字，枝条直接连到节点中心（节点有底色，盖住线头）：父节点往前一点拐过去，再到孩子
     const edges = l.edges.map((e) => {
       const a = e.from === 'root' ? { x: 0, y: 0 } : at(e.from)
       const b = at(e.to)
@@ -129,7 +129,7 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
     const nodes = [...tree.closures.get(c.id)!].map((id) => {
       const { x, y } = at(id)
       const shape = sk(id).language ? `<path d="${hexPath(NODE_R + 2)}"/>` : `<circle r="${NODE_R}"/>`
-      return `<g class="n" data-s="${id}" ${move(x, y)}><g ${delay(y)}>${shape}<use href="#i-${id}" x="-15" y="-15" width="30" height="30"/></g></g>`
+      return `<g class="n" data-s="${id}" style="--c:${areas.get(sk(id).areaId)!.color}" ${move(x, y)}><g ${delay(y)}>${shape}<use href="#i-${id}" x="-15" y="-15" width="30" height="30"/></g></g>`
     }).join('')
     const t = at(subNodeId(c.id))
     return `<svg class="${side ? 'side' : 'up'}" viewBox="${vx} ${vy} ${vw} ${vh}" aria-hidden="true">${edges}${nodes}<g class="n tip" ${move(t.x, t.y)}><g ${delay(t.y)}><circle r="${TIP_R}"/><circle r="${TIP_R - 7}"/><g transform="translate(-20,-20) scale(1.67)">${icon(c.icon)}</g></g></g><circle class="you" r="16"/></svg>`
@@ -152,7 +152,7 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
     GROWTH.map(([id, trend], k) => {
       const c = subs.get(id)!
       const cat = rm.categories.find((x) => x.subIds.includes(id))!
-      return `<a class="job" href="career/${c.id}/" data-id="${c.id}" data-name="${esc(c.name)}" data-cat="${esc(cat.name)}" data-intro="${esc(c.intro)}" style="--i:${k + 1}"><span class="no">${String(k + 1).padStart(2, '0')}</span><span class="nm"><b>${esc(c.name)}</b><span class="br">${esc(c.brief)}</span></span><span class="meta"><span class="tr t-${ARROW[trend].length > 1 ? 'hot' : trend === '下滑' ? 'down' : 'mid'}">${ARROW[trend]} ${trend}</span><span class="ct"><span class="tag">在学 · </span>${esc(cat.name)} · ${c.plan.length} 个技能</span></span></a>`
+      return `<a class="job" href="career/${c.id}/" data-id="${c.id}" data-name="${esc(c.name)}" data-cat="${esc(cat.name)}" data-intro="${esc(c.intro)}" style="--i:${k + 1}"><span class="no">${String(k + 1).padStart(2, '0')}</span><span class="nm"><b>${esc(c.name)}</b><span class="br">${esc(c.brief)}</span></span><span class="meta"><span class="tr t-${ARROW[trend].length > 1 ? 'hot' : trend === '下滑' ? 'down' : 'mid'}">${ARROW[trend]} ${trend}</span><span class="ct"><span class="tag">在学 · </span>${esc(cat.name)} · ${c.plan.length} 个技能${c.hours ? ` · 约 ${c.hours.toLocaleString('en-US')} 小时` : ''}</span></span></a>`
     }).join('')
 
   // ── 首页：问题“你想学什么”，下面一张目录，一行一个岗位，一屏放下。点一行，它从原地放大铺满屏幕：它是什么、它的技能树；点“就学这个”记下来，进这条路线 ──
@@ -161,6 +161,8 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
     const data = {
       careers: Object.fromEntries(rm.subs.map((c) => [c.id, c.plan.map((p) => p.skillId)])),
       up: Object.fromEntries(rm.skills.map((s) => [s.id, [...tree.ancestors(s.id)]])),
+      // 写了小时数的技能各要几小时：岗位的技能都写了，就按小时说还差多少
+      hours: Object.fromEntries(rm.skills.filter((s) => s.hours !== null).map((s) => [s.id, s.hours])),
     }
     // 技能树的脚本、样式和数据（从首页出发的路径）：打开一个岗位的详情时先下好，点“就学这个”就不用等
     const appFiles = [...[...app.matchAll(/(?:src|href)="\.\.\/\.\.\/([^"]+)"/g)].map((m) => m[1]), 'tree/data/roadmap.json']
@@ -180,6 +182,7 @@ try {
 } catch {}
 </script>
 <svg width="0" height="0" class="defs" aria-hidden="true">${[...new Set(rm.subs.flatMap((c) => [...tree.closures.get(c.id)!]))].map((id) => `<symbol id="i-${id}" viewBox="0 0 24 24">${icon(sk(id).icon)}</symbol>`).join('')}</svg>
+<canvas class="dust" aria-hidden="true"></canvas>
 <div class="home">
   <div class="hello"><h1>你想学什么？</h1><p>${rm.subs.length} 个岗位，按近几年招聘需求涨得多少排（估算）</p></div>
   <div class="jobs" style="--n:${rm.subs.length};--half:${Math.ceil(rm.subs.length / 2)}">${rows()}</div>
@@ -195,7 +198,7 @@ try {
   </div>
   <div class="pk-r">
     <div class="minis">${rm.subs.map((c) => `<div class="mini" data-id="${c.id}">${miniTree(c, false)}${miniTree(c, true)}</div>`).join('')}</div>
-    ${rm.subs.map((c) => `<div class="has" data-id="${c.id}"><p class="pk-ask">要学这 ${c.plan.length} 个，会的点一下</p><div class="quick">${c.plan.map(({ skillId: id }) => `<button type="button" class="chip" data-s="${id}" aria-pressed="false"><svg width="14" height="14" aria-hidden="true"><use href="#i-${id}"/></svg>${esc(sk(id).name)}</button>`).join('')}</div></div>`).join('')}
+    ${rm.subs.map((c) => `<div class="has" data-id="${c.id}"><p class="pk-ask">要学这 ${c.plan.length} 个，会的点一下</p><div class="quick">${c.plan.map(({ skillId: id }) => `<button type="button" class="chip" data-s="${id}" style="--c:${areas.get(sk(id).areaId)!.color}" aria-pressed="false"><svg width="14" height="14" aria-hidden="true"><use href="#i-${id}"/></svg>${esc(sk(id).name)}</button>`).join('')}</div></div>`).join('')}
   </div>
 </aside>
 
@@ -212,7 +215,7 @@ const job = (id) => jobs.find((j) => j.dataset.id === id)
 let current = null
 let saved = null
 try { saved = localStorage.getItem(${JSON.stringify(ROUTE_KEY)}) } catch {}
-/** 正在学的那行：黑底，后面写“在学” */
+/** 正在学的那行：蓝色的底，后面写“在学” */
 job(saved)?.classList.add('mine')
 /** 一个岗位还差几个、一共几个 */
 const count = (id) => {
@@ -292,7 +295,12 @@ function render() {
   }
   if (current) {
     const { total, left } = count(current)
-    pick.querySelector('.pk-meta').textContent = job(current).dataset.cat + ' · ' + total + ' 个技能' + (left === 0 ? ' · 已达成' : left < total ? ' · 还差 ' + left + ' 个' : '')
+    // 这个岗位的技能都写了小时数：按小时说，比数个数实在
+    const need = D.careers[current], l = lit()
+    const known = need.every((s) => s in D.hours)
+    const sum = (ids) => ids.reduce((a, s) => a + D.hours[s], 0).toLocaleString('en-US')
+    pick.querySelector('.pk-meta').textContent = job(current).dataset.cat + ' · ' + total + ' 个技能' + (known ? ' · 约 ' + sum(need) + ' 小时' : '') +
+      (left === 0 ? ' · 已达成' : left < total ? (known ? ' · 还差约 ' + sum(need.filter((s) => !l.has(s))) + ' 小时' : ' · 还差 ' + left + ' 个') : '')
   }
 }
 /** 会了：连前置一起点亮。点错了再点一下：连依赖它的一起熄灭（和技能树里的规则一样） */
@@ -316,11 +324,42 @@ pick.querySelector('.go').addEventListener('click', () => {
   try { localStorage.setItem(${JSON.stringify(ROUTE_KEY)}, current) } catch {}
 })
 render()
+/* 背景的星尘：几十颗小光点慢慢往上飘。系统设置了减少动画就不画 */
+{
+  const cv = document.querySelector('.dust'), ctx = cv.getContext('2d')
+  if (ctx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const colors = ['#4d8dff', '#9775fa', '#1fd1c1', '#f06595', '#f0b429', '#ffffff']
+    const dots = Array.from({ length: 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.7, p: Math.random() * 6.28, c: colors[i % colors.length] }))
+    let w = 0, h = 0, last = performance.now()
+    const size = () => { w = cv.width = innerWidth; h = cv.height = innerHeight }
+    size()
+    addEventListener('resize', size)
+    const frame = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      ctx.clearRect(0, 0, w, h)
+      for (const d of dots) {
+        d.y = (d.y - 0.01 * d.z * dt + 1) % 1
+        ctx.globalAlpha = 0.08 + 0.35 * d.z * (0.55 + 0.45 * Math.sin(now / 900 + d.p))
+        ctx.fillStyle = ctx.shadowColor = d.c
+        ctx.shadowBlur = 8 * d.z
+        ctx.beginPath()
+        ctx.arc(d.x * w, d.y * h, 0.6 + d.z * 1.5, 0, 6.2832)
+        ctx.fill()
+      }
+      if (!document.hidden) requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame) } })
+  }
+}
 </script>
 `,
     })
   }
 
+  /** 做法里的 [标题](https://…) 写成链接 */
+  const md = (t: string) => esc(t).replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" rel="noopener">$1</a>')
   /** 职业页、技能页 HTML 里的一个小节 */
   const list = (title: string, items: string[]) => (items.length ? `<h2>${title}</h2><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>` : '')
 
@@ -349,7 +388,8 @@ ${list('可以参考的开源项目', c.projects.map((l) => `<a href="${esc(l.ur
     const pre = s.prerequisites.map(sk)
     const desc =
       `${s.intro}` +
-      (s.steps.length ? `分 ${s.steps.length} 步学：${s.steps.join('、')}。` : '') +
+      (s.steps.length ? `分 ${s.steps.length} 步学：${s.steps.map((x) => x.text).join('、')}。` : '') +
+      (s.hours ? `全部学完大约 ${s.hours} 小时。` : '') +
       (pre.length ? `前置：${pre.map((x) => x.name).join('、')}。` : '不需要前置，可以直接开始。')
     put({
       path: `skill/${s.id}/`,
@@ -359,7 +399,7 @@ ${list('可以参考的开源项目', c.projects.map((l) => `<a href="${esc(l.ur
       app,
       body: `<h1>${esc(s.name)}</h1>
 <p>${esc(s.intro)}</p>
-${list('学习流程', s.steps.map(esc))}
+${list('学习流程', s.steps.map((x) => `<b>${esc(x.text)}</b>${x.hours ? `（约 ${x.hours} 小时）` : ''}${x.detail ? `：${md(x.detail)}` : ''}`))}
 ${list('去哪学', s.resources.map((l) => `<a href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a> ${esc(l.kind)} · ${l.free ? '免费' : '付费'}`))}`,
     })
   }

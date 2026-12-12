@@ -1,7 +1,7 @@
 // 技能树的镜头：滚轮平移、缩放、拖动、双指缩放、飞到某处。不走 React，直接改 <g> 的 transform。
 // “你”在 (0, 0)，整张图在 bounds 这个框里。
-//   - 打开时：整棵装得下就整棵居中（最多原大小）；装不下就让横着的那一边装满（往上长的树装满宽度、往右长的装满高度），
-//     停在“你”那一头，往外滚着读；
+//   - 打开时：整棵装得下（缩到六成以内也算）就整棵居中（最多原大小）；装不下就让横着的那一边装满（往上长的树装满宽度、往右长的装满高度），
+//     停在“你”那一头，往外滚着读；这样还不到七成大（手机上的大树），就按七成画，停在“你”这里；
 //   - 点“看全图”时整张图装进屏幕，这也是最小的缩放；
 //   - 任何缩放下都能拖，屏幕中心能到图上任何一点，图不会整个拖出屏幕。
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
@@ -73,10 +73,14 @@ export function useCamera({ minX, minY, maxX, maxY }: Layout['bounds'], orient: 
   useEffect(() => {
     if (!size.w || touched.current) return
     const across = orient === 'up' ? size.w / (2 * rx) : size.h / (2 * ry)
-    const k = Math.max(limits.current.minK, Math.min(1, across))
-    if (k <= limits.current.minK) flyTo(cx, cy, k, { ms: 0 })
-    else if (orient === 'up') flyTo(cx, maxY - size.h / 2 / k, k, { ms: 0 })
-    else flyTo(minX + size.w / 2 / k, cy, k, { ms: 0 })
+    const fill = Math.max(limits.current.minK, Math.min(1, across))
+    // 装满一边还是太小（手机上的大树）：字要看得清，就按七成画，停在“你”这里，往两边拖着看
+    const small = fill < 0.7 && limits.current.minK < 0.6
+    const k = small ? 0.7 : fill
+    // 缩到六成以上就能整棵装下：直接看全图，整条路线一眼看完，比停在开头往外滚好
+    if (k <= limits.current.minK || limits.current.minK >= 0.6) flyTo(cx, cy, limits.current.minK, { ms: 0 })
+    else if (orient === 'up') flyTo(small ? 0 : cx, maxY - size.h / 2 / k, k, { ms: 0 })
+    else flyTo(minX + size.w / 2 / k, small ? 0 : cy, k, { ms: 0 })
   }, [size, flyTo, orient, cx, cy, rx, ry, minX, maxY])
 
   /** 以屏幕上的 (sx, sy) 为中心缩放到 k */

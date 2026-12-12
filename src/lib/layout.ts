@@ -14,6 +14,8 @@
 import type { Tree } from './tree.ts'
 
 export const NODE_R = 31
+/** 节点画多大：按学完要几小时分三档，分量一眼看得出来。没写小时数的是中间那档 */
+export const nodeR = (hours: number | null) => (hours === null ? NODE_R : hours <= 20 ? 25 : hours <= 100 ? NODE_R : 36)
 /** 名字在节点下面多远（基线），和名字的底 */
 export const LABEL_Y = NODE_R + 21
 export const LABEL_BOTTOM = NODE_R + 28

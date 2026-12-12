@@ -1,8 +1,11 @@
 // 把数据库里的内容查成前端用的 Roadmap。每张表一次读完，在内存里归组。
 import type { DatabaseSync } from 'node:sqlite'
-import type { Link, Resource, Roadmap } from '../src/types.ts'
+import type { Link, Resource, Roadmap, Step } from '../src/types.ts'
 
 type Row = Record<string, string | number>
+
+/** 加起来一共几小时；有一个没写就是不知道 */
+const sumHours = (hs: (number | null)[]): number | null => (hs.length && hs.every((h) => h !== null) ? hs.reduce<number>((a, h) => a + h!, 0) : null)
 
 export function getRoadmap(db: DatabaseSync): Roadmap {
   const all = (sql: string) => db.prepare(sql).all() as Row[]
@@ -28,7 +31,11 @@ export function getRoadmap(db: DatabaseSync): Roadmap {
     kind: r.kind as string,
     free: r.is_free === 1,
   }))
-  const steps = group('SELECT * FROM skill_steps ORDER BY skill_id, position', 'skill_id', text)
+  const steps = group('SELECT * FROM skill_steps ORDER BY skill_id, position', 'skill_id', (r): Step => ({
+    text: text(r),
+    hours: (r.hours as number | null) ?? null,
+    detail: (r.detail as string | null) ?? null,
+  }))
   const requiredBy = group(`SELECT x.skill_id, x.sub_id FROM sub_skill_closure x ${SUB_ORDER} ORDER BY x.skill_id, sc.position, sb.position`, 'skill_id', (r) => r.sub_id as string)
   const skills = all(`
     SELECT s.*, w.dependents AS weight
@@ -46,6 +53,7 @@ export function getRoadmap(db: DatabaseSync): Roadmap {
     prerequisites: prerequisites(id(r)),
     dependents: dependents(id(r)),
     steps: steps(id(r)),
+    hours: sumHours(steps(id(r)).map((x) => x.hours)),
     resources: resources(id(r)),
     requiredBy: requiredBy(id(r)),
   }))
@@ -53,6 +61,7 @@ export function getRoadmap(db: DatabaseSync): Roadmap {
   const areas = all('SELECT * FROM areas ORDER BY position').map((r) => ({
     id: id(r),
     name: r.name as string,
+    color: r.color as string,
     intro: r.intro as string,
     skillIds: skills.filter((s) => s.areaId === r.id).map((s) => s.id),
   }))
@@ -77,6 +86,7 @@ export function getRoadmap(db: DatabaseSync): Roadmap {
     requirements: required(id(r)),
     bonus: bonus(id(r)),
     plan: plan(id(r)),
+    hours: sumHours(plan(id(r)).map((p) => skills.find((s) => s.id === p.skillId)!.hours)),
   }))
 
   const categories = all('SELECT * FROM categories ORDER BY position').map((r) => ({

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Roadmap } from './types'
 import { Tree } from './lib/tree'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -7,6 +7,7 @@ import { SkillTree } from './components/SkillTree'
 import { Panel } from './components/Panel'
 import { Hud } from './components/Hud'
 import { Toasts } from './components/Toasts'
+import { NextUp } from './components/NextUp'
 import { layoutTree, type Layout } from './lib/layout'
 
 /** 全局快捷键：Esc 取消选中、收起卡片；选中技能时 D 点亮、X 熄灭 */
@@ -72,7 +73,8 @@ function Shell() {
             // 选定了路线：数的是路线要学的；这个领域路线一个都不要，就不写数、字变浅
             const ids = mine ? a.skillIds.filter((id) => mine.has(id)) : a.skillIds
             return (
-              <button key={a.id} className={`${a.id === area ? 'on' : ''}${ids.length ? '' : ' off'}`} onClick={() => openArea(a.id)}>
+              <button key={a.id} className={`${a.id === area ? 'on' : ''}${ids.length ? '' : ' off'}`} style={{ '--c': a.color } as CSSProperties} onClick={() => openArea(a.id)}>
+                <i className="tab-dot" />
                 {a.name}
                 {ids.length > 0 && <small>{ids.filter((id) => states.get(id) === 'done').length} / {ids.length}</small>}
               </button>
@@ -82,6 +84,7 @@ function Shell() {
       )}
       {/* 换一个领域或者换了方向就换一棵树：重新长一遍，镜头回到开头 */}
       <SkillTree key={`${career ?? area}-${layout.orient}`} layout={layout} onCenter={openOverview} />
+      {career && !panelOpen && <NextUp />}
       <aside className="panel" aria-label="详情" aria-hidden={!panelOpen}>
         <div className="panel-body">
           <Panel />

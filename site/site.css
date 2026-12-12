@@ -9,7 +9,7 @@ h1, h2, h3 { line-height: 1.25; margin: 0; }
 .muted { color: var(--ink-2); }
 
 /* 顶栏 */
-.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 24px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line-2); }
+.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 24px; background: color-mix(in srgb, var(--paper) 80%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line-2); }
 .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .06em; text-decoration: none; white-space: nowrap; }
 .logo svg { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -50,11 +50,11 @@ h1, h2, h3 { line-height: 1.25; margin: 0; }
 /* 点亮了多少：行底一条黑线从左往右铺开 */
 .job::before { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform .7s var(--ease); }
 /* 正在学的那行：黑底白字，后面写“在学” */
-.job.mine { background: var(--ink); color: #fff; }
-.job.mine .no { color: #fff; }
-.job.mine .br, .job.mine .ct, .job.mine .tr { color: rgba(255,255,255,.72); }
-.job.mine .tag { display: inline; color: #fff; }
-.job.mine::before { background: #fff; }
+.job.mine { background: var(--ink); color: var(--paper); }
+.job.mine .no { color: var(--paper); }
+.job.mine .br, .job.mine .ct, .job.mine .tr { color: color-mix(in srgb, var(--paper) 72%, transparent); }
+.job.mine .tag { display: inline; color: var(--paper); }
+.job.mine::before { background: var(--paper); }
 
 /* 详情：铺满屏幕。四条边从点的那一格出发（--t --r --b --l），放大开、缩回去；里面的东西等它铺开再浮上来 */
 html.lock { overflow: hidden; }
@@ -84,21 +84,21 @@ html.lock { overflow: hidden; }
 .mini.is-side .side { display: block; }
 .pk-ask { margin: 0 0 10px; font-size: 13px; font-weight: 700; }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; }
-.quick .chip { padding: 3px 10px 3px 8px; gap: 5px; background: #fff; color: var(--ink-2); font: inherit; font-size: 13px; line-height: 1.6; cursor: pointer; }
+.quick .chip { padding: 3px 10px 3px 8px; gap: 5px; background: var(--paper); color: var(--ink-2); font: inherit; font-size: 13px; line-height: 1.6; cursor: pointer; }
 .quick .chip svg { width: 14px; height: 14px; }
 .quick .chip:hover { color: var(--ink); }
-.quick .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.quick .chip[aria-pressed="true"] svg { color: #fff; }
-.go { margin-top: 32px; padding: 14px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; text-align: center; text-decoration: none; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
-.go:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+.quick .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.quick .chip[aria-pressed="true"] svg { color: var(--paper); }
+.go { margin-top: 32px; padding: 14px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 16px; font-weight: 700; text-align: center; text-decoration: none; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.go:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,.5); }
 
 /* 小树 */
 .mini .e { fill: none; stroke: var(--off-line); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .45s var(--ease) forwards; }
 .mini .n > g { opacity: 0; transform: scale(.3); animation: pop .4s var(--ease) forwards; }
-.mini .n > g > circle, .mini .n > g > path { fill: #fff; stroke: var(--off-line); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: fill .3s, stroke .3s; }
+.mini .n > g > circle, .mini .n > g > path { fill: var(--paper); stroke: var(--off-line); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: fill .3s, stroke .3s; }
 .mini .n.lit > g > circle, .mini .n.lit > g > path { fill: var(--ink); stroke: var(--ink); }
 .mini .n use { color: var(--off-ink); }
-.mini .n.lit use { color: #fff; }
+.mini .n.lit use { color: var(--paper); }
 .defs { position: absolute; }
 .mini .tip > g > circle { stroke: var(--ink); stroke-width: 2.5; }
 .mini .tip svg { color: var(--ink); }
@@ -137,3 +137,35 @@ html.lock { overflow: hidden; }
   main { padding: 0 16px 32px; }
   .top { padding: 0 16px; }
 }
+
+/* ── 颜色、光和动效 ──
+   底子是上面的黑白灰；这里往上加：背景的光和星尘、需求走向的颜色、进度的渐变、小树和技能选项带着各自领域的颜色 --c。 */
+body { background: radial-gradient(1100px 650px at 8% 105%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%), radial-gradient(900px 600px at 96% -8%, rgb(151 117 250 / .13), transparent 70%), var(--paper); background-attachment: fixed; }
+.dust { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.home, .foot { position: relative; z-index: 1; }
+.hello h1 { background: linear-gradient(90deg, #fff 20%, #a9c4ff 60%, #c9b3ff); -webkit-background-clip: text; background-clip: text; color: transparent; width: fit-content; }
+.jobs { border-top-color: var(--line); }
+.job:nth-child(10), .job:last-child { border-bottom-color: var(--line); }
+.job .tr.t-hot { color: var(--gold); text-shadow: 0 0 12px rgb(245 196 81 / .45); }
+.job .tr.t-mid { color: var(--ink-2); }
+.job .no { color: var(--off-line); }
+.job:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 80%); }
+.job:hover .no { color: var(--accent); text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); }
+.job::before { background: linear-gradient(90deg, var(--accent), var(--gold)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent); }
+.job.mine { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--accent) 6%, transparent)); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+.job.mine .no, .job.mine .tag { color: var(--accent); }
+.job.mine .br, .job.mine .ct, .job.mine .tr { color: var(--ink-2); }
+.job.mine::before { background: linear-gradient(90deg, var(--accent), var(--gold)); }
+.pick { background: radial-gradient(900px 600px at 80% 30%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), var(--paper); }
+.go { background: linear-gradient(180deg, #8fb2ff, var(--accent)); color: #0a0c12; box-shadow: 0 6px 26px color-mix(in srgb, var(--accent) 40%, transparent); }
+.go:hover { box-shadow: 0 10px 36px color-mix(in srgb, var(--accent) 60%, transparent); }
+.quick .chip { background: none; }
+.quick .chip:hover { border-color: var(--c); }
+.quick .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 22%, transparent); border-color: var(--c); color: var(--ink); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 35%, transparent); }
+.quick .chip[aria-pressed="true"] svg { color: var(--c); }
+.mini .n > g > circle, .mini .n > g > path { fill: var(--panel); stroke: color-mix(in srgb, var(--c, var(--off-line)) 35%, var(--off-line)); }
+.mini .n.lit > g > circle, .mini .n.lit > g > path { fill: var(--c); stroke: color-mix(in srgb, var(--c) 55%, white); filter: drop-shadow(0 0 8px var(--c)); }
+.mini .n.lit use { color: #0a0c12; }
+.mini .tip > g > circle { stroke: var(--gold); }
+.mini .tip svg { color: var(--gold); }
+.mini .you { fill: var(--ink); filter: drop-shadow(0 0 8px rgb(255 255 255 / .7)); }
