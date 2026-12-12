@@ -2,7 +2,7 @@
 // 换页面、切页签、打开详情时，全部散开再聚成另一个形状（morph）；热度高时一部分点像火星一样往上飘（heat），挨得近的点之间可以连细线（web）；点亮技能时整个阵鼓一下（pulse），并从那一点炸出一圈碎屑（burst）；
 // 离开页面时所有点朝镜头冲过来（warp），到下一页再从外面飞回来聚好。鼠标移动时整个阵跟着偏转，靠近的点让开。
 // 首页和技能树共用这一个文件：首页直接 <script type="module"> 引它，技能树由打包工具带进去。只用一种颜色，画在一张铺满屏幕、垫在内容后面的 canvas 上。
-// 颜色跟着 canvas 的文字颜色走（浅色模式黑点，深色模式白点）。
+// 颜色跟着 canvas 的文字颜色走（浅色模式黑点，深色模式白点），也可以用 tint 指定（首页用岗位所在方向的颜色）。
 // 系统设置了减少动画时不飞、不抖、不炸：点直接在位置上，只在形状变了时换一下。
 
 export const SHAPES = ['wave', 'sphere', 'torus', 'helix', 'galaxy', 'lattice', 'saturn']
@@ -84,7 +84,7 @@ function seeded(seed) {
  */
 export function createField(canvas, { shape = 'sphere', arrive = false, strength = 1, control = false, center = 0.5, scale = 0.4, web = false } = {}) {
   const ctx = canvas.getContext('2d')
-  const off = { live: false, morph() {}, pulse() {}, burst() {}, warp: () => Promise.resolve(), destroy() {}, spinTo() {}, nudge() {}, aim() {}, shape() {}, heat() {}, onFrame() {} }
+  const off = { live: false, morph() {}, pulse() {}, burst() {}, warp: () => Promise.resolve(), destroy() {}, spinTo() {}, nudge() {}, aim() {}, shape() {}, heat() {}, place() {}, tint() {}, onFrame() {} }
   if (!ctx) return off
   /** 减少动画：一切直接到位 */
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -94,6 +94,9 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
   }
   readInk()
   let inkAt = 0
+  /** 外面指定的颜色（不指定就用文字色）和位置（不指定就在屏幕中间） */
+  let tint = ''
+  let placed = null
 
   let w = 0
   let h = 0
@@ -206,7 +209,7 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
       readInk()
     }
     ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = ctx.strokeStyle = ink
+    ctx.fillStyle = ctx.strokeStyle = tint || ink
 
     if (control) {
       // 走近的那条路转过去
@@ -228,9 +231,9 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     const sy = Math.sin(ay)
     const cx = Math.cos(ax)
     const sx = Math.sin(ax)
-    const R = Math.min(w, h) * scale
-    const ox = w / 2
-    const oy = h * center
+    const R = placed ? placed.r : Math.min(w, h) * scale
+    const ox = placed ? placed.x : w / 2
+    const oy = placed ? placed.y : h * center
     heatNow += (heat - heatNow) * Math.min(1, dt * 2)
     const waving = current === 'wave'
 
@@ -302,6 +305,8 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     // 挨得近的点连一条细线，越近越实
     if (K) {
       ctx.lineWidth = 0.6
+      // 多近算近：跟着阵的大小走，阵小了线也短
+      const near = Math.pow(Math.min(50, R * 0.15), 2)
       for (let a = 1; a < K; a++) {
         const ax_ = sx_[a]
         if (ax_ < -1e4) continue
@@ -310,8 +315,8 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
           const dx = sx_[b] - ax_
           const dy = sy_[b] - ay_
           const m = dx * dx + dy * dy
-          if (m > 2500 || dx < -50) continue
-          ctx.globalAlpha = (1 - m / 2500) * 0.3 * strength
+          if (m > near) continue
+          ctx.globalAlpha = (1 - m / near) * 0.3 * strength
           ctx.beginPath()
           ctx.moveTo(ax_, ay_)
           ctx.lineTo(sx_[b], sy_[b])
@@ -330,7 +335,7 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
         const s = 2.6 / (2.6 + z2)
         return { x: ox + x1 * R * s, y: oy + y2 * R * s, s, z: z2 }
       })
-      ctx.fillStyle = ctx.strokeStyle = ink
+      ctx.fillStyle = ctx.strokeStyle = tint || ink
     }
 
     // 炸出来的碎屑：带一截尾巴，受一点重力
@@ -419,6 +424,14 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     /** 散开再聚成另一个形状 */
     morph(name) {
       if (name !== current) setTargets(name)
+    },
+    /** 把阵挪到屏幕上的 (x, y)，半径 r 像素；不传就回屏幕中间 */
+    place(x, y, r) {
+      placed = x === undefined ? null : { x, y, r }
+    },
+    /** 点用什么颜色；空字符串就跟文字色 */
+    tint(c) {
+      tint = c || ''
     },
     /** 热度：0 到 1 */
     heat(v) {
