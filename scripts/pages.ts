@@ -71,7 +71,8 @@ function layout(p: Page): string {
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${SITE}og.jpg">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='15' y='15' width='70' height='70' rx='8' fill='%23111'/></svg>">
 ${p.app === undefined ? `<link rel="stylesheet" href="${root}site.css">` : `${p.app}\n<link rel="preload" href="${root}tree/data/roadmap.json" as="fetch" crossorigin>`}
 ${ld}
@@ -337,7 +338,7 @@ render()
    屏幕中间，几千个点聚成当前岗位的图标，有厚度，慢慢左右摆；20 个岗位按需求从高到低排在绕着它的一条轨道上，正前方那个就是选中的。
    拖动、滚轮、方向键、右边的编号都能换；每换一个，点全部散开，再聚成下一个岗位的图标。
    点选中的名字或按回车，粒子聚成另一个形状，详情打开；关上变回图标。点“就学这个”，所有点朝镜头冲出去，再进岗位页。
-   没有脚本、或系统设置了减少动画时，还是那张一行一个岗位的目录 */
+   系统设置了减少动画时界面一样，只是点不飞、不摆，换岗位时直接换。没有脚本时是那张一行一个岗位的目录 */
 import { createField, SHAPES } from './particles.js'
 const field = createField(document.querySelector('.dust'), { shape: 'sphere', arrive: true, strength: 1.3, control: true })
 if (field.live) {
@@ -454,8 +455,8 @@ if (field.live) {
     const now = performance.now()
     const dt = Math.min(0.05, (now - then) / 1000)
     then = now
-    if (!down) at += wrap(sel - at) * Math.min(1, dt * 7)
-    field.aim(Math.sin(now / 2300) * 0.2, Math.sin(now / 3700) * 0.05)
+    if (!down) at += wrap(sel - at) * (field.calm ? 1 : Math.min(1, dt * 7))
+    if (!field.calm) field.aim(Math.sin(now / 2300) * 0.2, Math.sin(now / 3700) * 0.05)
     const A = wide()
     const pts = jobs.map((j, i) => {
       const d = wrap(i - at)
@@ -471,7 +472,7 @@ if (field.live) {
     })
     if (open()) return
     ctx.lineWidth = 1
-    ctx.strokeStyle = ctx.fillStyle = '#111'
+    ctx.strokeStyle = ctx.fillStyle = field.ink
     let a0 = project(...orbit(0, A))
     for (let i = 1; i <= 120; i++) {
       const a = (i / 120) * TAU
