@@ -6,6 +6,7 @@
 //
 // 用法：npm run build 在 vite 打包完技能树之后跑这个，写进 dist/。
 // renderSite() 只返回 { 路径: 内容 }，不碰磁盘，测试直接用它。
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, copyFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,6 +17,11 @@ import { ICONS } from '../src/generated/icons.ts'
 import { Tree } from '../src/lib/tree.ts'
 import { hexPath, layoutTree, NODE_R, subNodeId, TIP_R } from '../src/lib/layout.ts'
 import { ROUTE_KEY, SEEN_KEY } from '../src/lib/route.ts'
+
+/** site/ 里那几个共用文件（样式、粒子阵）的版本号：内容一变就变，拼在引用它们的地址后面。
+ *  不带的话浏览器会拿着缓存里的旧样式、旧脚本配新页面，页面就坏了 */
+const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'site')
+const V = readdirSync(SITE_DIR).sort().reduce((h, f) => h.update(readFileSync(join(SITE_DIR, f))), createHash('sha1')).digest('hex').slice(0, 8)
 
 export const SITE = 'https://theowang42.github.io/cs-skill-tree/'
 const REPO = 'https://github.com/theowang42/cs-skill-tree'
@@ -74,7 +80,7 @@ function layout(p: Page): string {
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='15' y='15' width='70' height='70' rx='8' fill='%23111'/></svg>">
-${p.app === undefined ? `<link rel="stylesheet" href="${root}site.css">` : `${p.app}\n<link rel="preload" href="${root}tree/data/roadmap.json" as="fetch" crossorigin>`}
+${p.app === undefined ? `<link rel="stylesheet" href="${root}site.css?v=${V}">` : `${p.app}\n<link rel="preload" href="${root}tree/data/roadmap.json" as="fetch" crossorigin>`}
 ${ld}
 </head>
 <body>
@@ -350,7 +356,7 @@ render()
    拖动、滚轮、方向键、右边的编号都能换；每换一个，点全部散开，再聚成下一个岗位的图标。
    点选中的名字或按回车，粒子聚成另一个形状，详情打开；关上变回图标。点“就学这个”，所有点朝镜头冲出去，再进岗位页。
    系统设置了减少动画时界面一样，只是点不飞、不摆，换岗位时直接换。没有脚本时是那张一行一个岗位的目录 */
-import { createField, SHAPES } from './particles.js'
+import { createField, SHAPES } from './particles.js?v=${V}'
 const field = createField(document.querySelector('.dust'), { shape: 'sphere', arrive: true, strength: 1.3, control: true, center: 0.44, scale: 0.36, web: true })
   const MAXN = ${MAXN}, MAXD = ${MAXD}
 if (field.live) {
@@ -673,7 +679,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(dirname(join(DIST, path)), { recursive: true })
     writeFileSync(join(DIST, path), html)
   }
-  for (const f of readdirSync(join(ROOT, 'site'))) copyFileSync(join(ROOT, 'site', f), join(DIST, f))
+  // 样式里互相引用的也带上版本号（见 V）
+  for (const f of readdirSync(join(ROOT, 'site'))) {
+    if (f.endsWith('.css')) writeFileSync(join(DIST, f), readFileSync(join(ROOT, 'site', f), 'utf8').replace(/(@import\s+['"][^'"]+\.css)/g, `$1?v=${V}`))
+    else copyFileSync(join(ROOT, 'site', f), join(DIST, f))
+  }
   copyFileSync(join(ROOT, 'docs', 'og.jpg'), join(DIST, 'og.jpg'))
   console.log(`静态页面：${site.size} 个文件`)
 }
