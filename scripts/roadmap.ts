@@ -61,7 +61,6 @@ export function getRoadmap(db: DatabaseSync): Roadmap {
   const areas = all('SELECT * FROM areas ORDER BY position').map((r) => ({
     id: id(r),
     name: r.name as string,
-    color: r.color as string,
     intro: r.intro as string,
     skillIds: skills.filter((s) => s.areaId === r.id).map((s) => s.id),
   }))

@@ -1,69 +1,44 @@
-// 树后面的星尘：几十颗小光点慢慢往上飘，近的大而亮、远的小而暗，偶尔闪一下。只是气氛，不挡操作。
-// 画在一张 canvas 上，页面不可见或系统设置了减少动画时停下。
+// 技能树后面的粒子阵：几千个小黑点排成一个三维的形状慢慢转，见 site/particles.js，和首页共用。
+// 页面只挂一个。shape 变了（切页签、打开或收起卡片）就散开再聚成新的形状；别处用 fx 让它鼓一下、炸一圈、朝镜头冲出去。
 import { useEffect, useRef } from 'react'
+import { createField, SHAPES } from '../../site/particles.js'
 
-const COLORS = ['#4d8dff', '#9775fa', '#1fd1c1', '#f06595', '#f0b429', '#ffffff']
+let field: ReturnType<typeof createField> | null = null
 
-export function Sparks() {
+export const fx = {
+  /** 从屏幕上的 (x, y) 炸出 n 颗碎屑，整个阵跟着鼓一下 */
+  burst(x: number, y: number, n = 60, power = 1) {
+    field?.burst(x, y, n, power)
+    field?.pulse(0.35 * power)
+  },
+  /** 从一个元素的正中炸开 */
+  burstAt(el: Element | null | undefined, n = 60, power = 1) {
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    fx.burst(r.left + r.width / 2, r.top + r.height / 2, n, power)
+  },
+  /** 离开这一页：所有点朝镜头冲出去，冲完再走 */
+  leave(href: string) {
+    if (!field) return void (location.href = href)
+    field.warp().then(() => (location.href = href))
+  },
+}
+
+/** 第 n 个东西用哪个形状：轮着来 */
+export const shapeOf = (n: number) => SHAPES[((n % SHAPES.length) + SHAPES.length) % SHAPES.length]
+
+export function Sparks({ shape }: { shape: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const canvas = ref.current!
-    const ctx = canvas.getContext('2d')
-    if (!ctx || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let w = 0
-    let h = 0
-    const dpr = Math.min(2, devicePixelRatio || 1)
-    const size = () => {
-      const r = canvas.getBoundingClientRect()
-      w = r.width
-      h = r.height
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-    }
-    size()
-    const ro = new ResizeObserver(size)
-    ro.observe(canvas)
-    const n = Math.round(Math.min(90, Math.max(30, (w * h) / 16000)))
-    const dots = Array.from({ length: n }, (_, i) => {
-      const z = 0.3 + Math.random() * 0.7
-      return { x: Math.random(), y: Math.random(), z, vx: (Math.random() - 0.5) * 0.006, vy: -(0.004 + Math.random() * 0.012) * z, phase: Math.random() * 6.28, color: COLORS[i % COLORS.length] }
-    })
-    let raf = 0
-    let last = performance.now()
-    const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000)
-      last = now
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, w, h)
-      for (const d of dots) {
-        d.x = (d.x + d.vx * dt + 1) % 1
-        d.y = (d.y + d.vy * dt + 1) % 1
-        const twinkle = 0.55 + 0.45 * Math.sin(now / 900 + d.phase)
-        const r = 0.6 + d.z * 1.5
-        ctx.globalAlpha = 0.1 + 0.4 * d.z * twinkle
-        ctx.fillStyle = d.color
-        ctx.shadowColor = d.color
-        ctx.shadowBlur = 8 * d.z
-        ctx.beginPath()
-        ctx.arc(d.x * w, d.y * h, r, 0, 6.2832)
-        ctx.fill()
-      }
-      raf = requestAnimationFrame(frame)
-    }
-    const run = () => {
-      cancelAnimationFrame(raf)
-      if (!document.hidden) {
-        last = performance.now()
-        raf = requestAnimationFrame(frame)
-      }
-    }
-    run()
-    document.addEventListener('visibilitychange', run)
+    // 从上一页过来：点从镜头外面飞回来聚好
+    const f = createField(ref.current!, { shape, arrive: true, strength: 1.2 })
+    field = f
     return () => {
-      cancelAnimationFrame(raf)
-      ro.disconnect()
-      document.removeEventListener('visibilitychange', run)
+      f.destroy()
+      field = null
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  useEffect(() => field?.morph(shape), [shape])
   return <canvas ref={ref} className="sparks" aria-hidden />
 }

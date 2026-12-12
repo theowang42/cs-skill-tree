@@ -22,7 +22,7 @@ export interface Step {
 }
 
 export interface Content {
-  areas: { id: string; name: string; order: number; color: string; skills: string[]; intro: string }[]
+  areas: { id: string; name: string; order: number; skills: string[]; intro: string }[]
   skills: {
     id: string
     name: string
@@ -164,8 +164,8 @@ export function load(root: URL = CONTENT): Content {
     })
 
   const areas = each('areas', (id, file, text) => {
-    const f = read(file, text, { meta: { name: 'text', order: 'number', color: 'text', skills: 'list' }, required: ['name', 'order', 'color', 'skills'], sections: [] })
-    return { id, name: f.get('name') as string, order: f.get('order') as number, color: f.get('color') as string, skills: f.get('skills') as string[], intro: f.intro }
+    const f = read(file, text, { meta: { name: 'text', order: 'number', skills: 'list' }, required: ['name', 'order', 'skills'], sections: [] })
+    return { id, name: f.get('name') as string, order: f.get('order') as number, skills: f.get('skills') as string[], intro: f.intro }
   })
   const skills = each('skills', (id, file, text) => {
     const f = read(file, text, {

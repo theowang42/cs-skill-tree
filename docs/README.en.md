@@ -14,7 +14,7 @@
 - **One tree per job**: only the skills that job needs, e.g. [backend engineer](https://theowang42.github.io/cs-skill-tree/career/backend/) or [LLM algorithm engineer](https://theowang42.github.io/cs-skill-tree/career/llm-algo/)
 - **No sign-up**: progress stays in your browser; export, import or share it as a link
 
-![The backend engineer tree growing right from “you”: lit skills glow, node size is how long a skill takes](screenshot.jpg)
+![The foundations area growing right from “you”, lit skills in black](screenshot.jpg)
 
 ## How to use
 

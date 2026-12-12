@@ -15,7 +15,7 @@
 - **每个岗位一棵树**：只画这个岗位要学的技能，比如 [后端开发工程师](https://theowang42.github.io/cs-skill-tree/career/backend/)、[大模型算法工程师](https://theowang42.github.io/cs-skill-tree/career/llm-algo/)
 - **不用注册**：进度只存在你的浏览器里，可以导出、导入、用链接分享
 
-![后端开发工程师的天赋树：从“你”往右长，点亮的技能发光，节点大小是要学多久](docs/screenshot.jpg)
+![地基这一页：从“你”往右长，点亮的技能是黑底](docs/screenshot.jpg)
 
 ## 怎么用
 

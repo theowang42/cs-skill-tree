@@ -1,30 +1,21 @@
-/* 技能树和首页共用的颜色和字体。夜空一样的深色底，上面是发光的彩色节点。规则见 docs/ART.md。
-   底和字是几档深浅的蓝灰；彩色只有两个来源：每个领域一种颜色（写在 content/areas/*.md 里），和职业徽章的金色。 */
+/* 技能树和首页共用的颜色和字体。白底黑字，像一张印在纸上的示意图。规则见 docs/ART.md。
+   只有黑、白和几档灰，没有别的颜色。 */
 :root {
-  --paper: #090b11;
-  --panel: #0f121a;
-  --ink: #f2f4f8;
-  --ink-2: #a7adbb;
-  --ink-3: #6d7484;
-  --line: #2a303d;
-  --line-2: #1a1e29;
-  --wash: #141822;
-  /* 没点亮的：线和字都要看得清，不能暗到看不见 */
-  --off-line: #3b4252;
-  --off-ink: #8e95a6;
-  /* 职业徽章和“达成”的金色；没有领域时的强调色 */
-  --gold: #f5c451;
-  --accent: #6f9bff;
+  --paper: #ffffff;
+  --ink: #111111;
+  --ink-2: #666666;
+  --ink-3: #9a9a9a;
+  --line: #d9d9d9;
+  --line-2: #ededed;
+  --wash: #f4f4f4;
+  /* 没点亮的：线和字都要看得清，不能灰到看不见 */
+  --off-line: #b9b9b9;
+  --off-ink: #6b6b6b;
   /* 用设备自带的中文字体，不从网上下载（谷歌字体在国内会卡住页面）：苹果苹方、Windows 微软雅黑、安卓思源黑体 */
   --sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  color-scheme: dark;
-}
-
-/* 换页时（首页 ⇄ 岗位页）旧页淡出、新页淡入，不是硬切 */
-@view-transition {
-  navigation: auto;
+  color-scheme: light;
 }
 
 * {

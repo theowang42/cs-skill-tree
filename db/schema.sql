@@ -11,8 +11,6 @@ CREATE TABLE areas (
   -- 绕圆一圈的顺序
   position  INTEGER NOT NULL UNIQUE,
   name      TEXT    NOT NULL UNIQUE,
-  -- 这个领域的颜色：节点、枝条、页签都用它
-  color     TEXT    NOT NULL UNIQUE CHECK (color GLOB '#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
   intro     TEXT    NOT NULL CHECK (length(intro) > 0)
 ) STRICT;
 

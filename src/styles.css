@@ -1,5 +1,4 @@
-/* 技能树页面。颜色和字体在 site/tokens.css，和首页共用。
-   前半是形状和布局；颜色、光和动效集中在后半“颜色、光和动效”一节，同一个选择器以那里为准。 */
+/* 技能树页面。颜色和字体在 site/tokens.css，和首页共用。 */
 @import '../site/tokens.css';
 
 :root {
@@ -315,7 +314,7 @@ a {
 
 /* 够不着的：浅灰底、中灰线，图标和名字照样看得清 */
 .node .box {
-  fill: var(--wash);
+  fill: #fafafa;
   stroke: var(--off-line);
   stroke-width: 2;
   transition: fill 0.3s var(--ease), stroke 0.3s var(--ease);
@@ -399,7 +398,7 @@ a {
 }
 
 .node.focused .box {
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c, var(--ink)) 60%, transparent));
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.18));
 }
 
 .node.r-dim {
@@ -1067,7 +1066,7 @@ button.danger {
 }
 
 .slot .slot-box {
-  fill: var(--wash);
+  fill: #fafafa;
   stroke: var(--off-line);
   stroke-width: 2;
 }
@@ -1164,7 +1163,7 @@ button.danger {
 
 .light-toggle kbd {
   padding: 1px 6px;
-  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border: 1px solid rgb(255 255 255 / 0.4);
   font: inherit;
   font-size: 13px;
   letter-spacing: 0;
@@ -1236,7 +1235,7 @@ button.danger {
 .jobs-row a.on {
   border-color: var(--ink);
   background: var(--ink);
-  color: var(--paper);
+  color: #fff;
 }
 
 .mini-row {
@@ -1298,88 +1297,25 @@ button.danger {
 .start.lit .start-lbl { fill: var(--paper); opacity: 0.8; }
 .start:hover .start-ring, .start:focus-visible .start-ring { stroke-width: 4; }
 
-
-/* ═════════════ 颜色、光和动效 ═════════════
-   上面定的是形状和黑白灰的底子；这里往上加颜色：每个节点、枝条、卡片带着自己领域的颜色 --c（写在元素上）。
-   点亮的发光，能点亮的轻轻呼吸，够不着的只留一圈暗色的边。规则见 docs/ART.md。 */
-
-.page {
-  background:
-    radial-gradient(1200px 700px at 12% 110%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
-    radial-gradient(900px 600px at 95% -10%, rgb(151 117 250 / 0.13), transparent 70%),
-    var(--paper);
-}
-
-.web-wrap {
-  background: none;
-}
-
-.hud,
-.tabs {
-  background: color-mix(in srgb, var(--paper) 72%, transparent);
-  backdrop-filter: blur(10px);
-}
-
-/* 星尘 */
+/* ═════════════ 粒子阵 ═════════════
+   铺满屏幕，垫在树的后面：节点有白底、名字有白边，压在粒子上面读得清。画法见 site/particles.js（和首页共用）。 */
 .sparks {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
 
-.web {
-  position: relative;
+/* 树的底是透明的，粒子从后面透出来 */
+.web-wrap {
+  background: none;
 }
 
-/* ── 枝条 ── */
-.edge.e-open {
-  stroke: color-mix(in srgb, var(--c) 75%, var(--paper));
-  stroke-width: 2.5;
-}
+/* ═════════════ 小时数、下一步、每一步做什么 ═════════════ */
 
-.edge.e-done {
-  stroke: var(--c);
-  stroke-width: 4;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 80%, transparent));
-}
-
-.edge.e-path {
-  stroke: var(--c);
-  stroke-width: 3;
-}
-
-.edge.e-done.e-path {
-  stroke-width: 4;
-}
-
-/* 通向下一步的枝条上也有一道光，淡一些、慢一些：告诉你往哪走 */
-.edge-light.open {
-  stroke: rgb(255 255 255 / 0.55);
-  stroke-width: 1.5;
-  animation-duration: 3.8s;
-}
-
-/* ── 节点 ── */
-.node .halo {
-  fill: var(--c);
-  opacity: 0;
-  filter: blur(9px);
-  pointer-events: none;
-  transition: opacity 0.4s var(--ease);
-}
-
-.node .box {
-  fill: var(--panel);
-  stroke: color-mix(in srgb, var(--c) 30%, var(--off-line));
-}
-
-.node .lbl {
-  stroke: var(--paper);
-  stroke-width: 6px;
-}
-
+/* 往右长的树：名字下面一行小字，学完大约几小时 */
 .node .hrs {
   fill: var(--ink-3);
   font-size: 11.5px;
@@ -1390,165 +1326,16 @@ button.danger {
   stroke-linejoin: round;
 }
 
-.node .part {
-  stroke: var(--c);
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 4px var(--c));
-}
-
-/* 能点亮的：领域色的框，光晕慢慢呼吸 */
-.node.s-available .box {
-  fill: color-mix(in srgb, var(--c) 12%, var(--panel));
-  stroke: var(--c);
-}
-
-.node.s-available .glyph {
-  color: color-mix(in srgb, var(--c) 55%, white);
-}
-
-.node.s-available .halo {
-  opacity: 0.28;
-  animation: breathe 3.2s ease-in-out infinite;
-}
-
-.node.s-available:hover .box {
-  fill: color-mix(in srgb, var(--c) 26%, var(--panel));
-}
-
-.node.s-available .hrs {
+.node.s-available .hrs,
+.node.s-done .hrs {
   fill: var(--ink-2);
 }
 
-@keyframes breathe {
-  50% {
-    opacity: 0.5;
-  }
+/* 顶栏：这条路线还差约几小时 */
+.brand-name {
+  white-space: nowrap;
 }
 
-/* 已点亮：领域色的实心，往外发光 */
-.node.s-done .box {
-  fill: var(--c);
-  stroke: color-mix(in srgb, var(--c) 55%, white);
-}
-
-.node.s-done .glyph {
-  color: #0a0c12;
-}
-
-.node.s-done .halo {
-  opacity: 0.6;
-}
-
-.node.s-done .hrs {
-  fill: color-mix(in srgb, var(--c) 70%, white);
-}
-
-.node.s-locked:hover .box,
-.node.s-locked.focused .box {
-  stroke: color-mix(in srgb, var(--c) 70%, var(--off-line));
-}
-
-.node.r-dim {
-  opacity: 0.38;
-}
-
-.edge.e-dim {
-  opacity: 0.3;
-}
-
-/* 选中一个节点时它的全部前置：领域色的边 */
-.node.r-path .box {
-  fill: color-mix(in srgb, var(--c) 12%, var(--panel));
-  stroke: var(--c);
-}
-
-.node.r-path .glyph {
-  color: color-mix(in srgb, var(--c) 55%, white);
-}
-
-.node.r-path.s-done .box {
-  fill: var(--c);
-}
-
-.node.r-path.s-done .glyph {
-  color: #0a0c12;
-}
-
-.node .ripple,
-.node.s-available .ripple {
-  stroke: var(--c);
-}
-
-/* 点亮那一刻：十二颗火花飞出去 */
-.burst circle {
-  fill: color-mix(in srgb, var(--c) 60%, white);
-  filter: drop-shadow(0 0 4px var(--c));
-  pointer-events: none;
-  animation: spark 1.1s cubic-bezier(0.1, 0.7, 0.3, 1) both;
-}
-
-@keyframes spark {
-  from {
-    transform: translate(0, 0) scale(1.2);
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-  }
-  to {
-    transform: translate(var(--dx), var(--dy)) scale(0.5);
-    opacity: 0;
-  }
-}
-
-/* ── 职业徽章：金色 ── */
-.tip .seal {
-  fill: var(--panel);
-  stroke: var(--gold);
-}
-
-.tip-glyph {
-  color: var(--gold);
-}
-
-.tip .tip-progress {
-  stroke: var(--gold);
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px rgb(245 196 81 / 0.7));
-}
-
-.tip.reached .seal {
-  fill: var(--gold);
-  filter: drop-shadow(0 0 16px rgb(245 196 81 / 0.8));
-}
-
-.tip.reached .tip-glyph {
-  color: #0a0c12;
-}
-
-.tip.reached .tip-pct {
-  fill: var(--gold);
-}
-
-.tip.dim {
-  opacity: 0.3;
-}
-
-/* ── “你” ── */
-.start-ring {
-  fill: var(--panel);
-}
-
-.start-progress {
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.6));
-}
-
-.start.lit .start-ring {
-  filter: drop-shadow(0 0 14px rgb(255 255 255 / 0.5));
-}
-
-/* ── 顶栏：还差几小时 ── */
 .brand-hours {
   display: inline-flex;
   align-items: center;
@@ -1561,49 +1348,24 @@ button.danger {
 }
 
 .brand-hours b {
-  color: var(--gold);
+  color: var(--ink);
 }
 
 .bh-bar {
   width: 72px;
-  height: 5px;
-  border-radius: 99px;
-  background: var(--line);
+  height: 4px;
+  background: var(--line-2);
   overflow: hidden;
 }
 
 .bh-bar i {
   display: block;
   height: 100%;
-  border-radius: 99px;
-  background: linear-gradient(90deg, var(--accent), var(--gold));
+  background: var(--ink);
   transition: width 0.6s var(--ease);
 }
 
-.repick {
-  border-color: var(--line);
-}
-
-/* ── 领域页签：各带一个自己颜色的点 ── */
-.tab-dot {
-  align-self: center;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--c);
-  opacity: 0.55;
-}
-
-.tabs button.on {
-  border-bottom-color: var(--c);
-}
-
-.tabs button.on .tab-dot {
-  opacity: 1;
-  box-shadow: 0 0 8px var(--c);
-}
-
-/* ── 下一步 ── */
+/* 下一步：职业页左下角，现在就能学的技能 */
 .next-up {
   position: absolute;
   left: 20px;
@@ -1614,11 +1376,8 @@ button.danger {
   gap: 6px;
   width: 264px;
   padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--panel) 86%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+  border: 1px solid var(--ink);
+  background: var(--paper);
   animation: detail-in 0.4s var(--ease) 0.5s backwards;
 }
 
@@ -1644,17 +1403,16 @@ button.danger {
   align-items: center;
   gap: 10px;
   padding: 7px 10px 7px 7px;
-  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--c) 8%, transparent);
+  border: 1px solid var(--line);
+  background: var(--paper);
   font-size: 14px;
   text-align: left;
   transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
 }
 
 .next-up button:hover {
-  border-color: var(--c);
-  background: color-mix(in srgb, var(--c) 20%, transparent);
+  border-color: var(--ink);
+  background: var(--wash);
   transform: translateX(2px);
 }
 
@@ -1664,15 +1422,14 @@ button.danger {
   place-items: center;
   width: 30px;
   height: 30px;
+  border: 1.5px solid var(--ink);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--c) 22%, transparent);
-  color: color-mix(in srgb, var(--c) 60%, white);
 }
 
 .nu-name {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1685,137 +1442,33 @@ button.danger {
   font-variant-numeric: tabular-nums;
 }
 
-.web-tools,
-.web-tools button {
-  background: var(--panel);
-  border-color: var(--line);
-}
-
-/* ── 面板 ── */
-.panel {
-  border-left-color: var(--line);
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
-  backdrop-filter: blur(16px);
-  box-shadow: -20px 0 60px rgb(0 0 0 / 0.4);
-}
-
-.slot .slot-box {
-  fill: var(--panel);
-  stroke: color-mix(in srgb, var(--c, var(--ink)) 30%, var(--off-line));
-}
-
-.slot.s-available .slot-box {
-  fill: color-mix(in srgb, var(--c, var(--ink)) 12%, var(--panel));
-  stroke: var(--c, var(--ink));
-}
-
-.slot.s-available .slot-glyph {
-  color: color-mix(in srgb, var(--c, var(--ink)) 55%, white);
-}
-
-.slot.s-done .slot-box {
-  fill: var(--c, var(--ink));
-  stroke: color-mix(in srgb, var(--c, var(--ink)) 55%, white);
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c, var(--ink)) 70%, transparent));
-}
-
-.slot.s-done .slot-glyph {
-  color: #0a0c12;
-}
-
 .badge {
   margin-right: 10px;
 }
 
-.badge.b-available,
-.badge.b-done {
-  color: var(--c, var(--ink));
-}
-
-.badge.b-hours {
-  color: var(--ink-2);
-}
-
-/* 点亮按钮：领域色，带光 */
-.light-toggle {
-  border-color: var(--c, var(--ink));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--ink)) 85%, white), var(--c, var(--ink)));
-  color: #0a0c12;
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--c, var(--ink)) 35%, transparent);
-}
-
-.light-toggle:hover {
-  box-shadow: 0 10px 34px color-mix(in srgb, var(--c, var(--ink)) 55%, transparent);
-}
-
-.light-toggle.on {
-  background: color-mix(in srgb, var(--c, var(--ink)) 12%, transparent);
-  color: var(--c, var(--ink));
-  box-shadow: none;
-}
-
-.light-toggle.on:hover {
-  background: color-mix(in srgb, var(--c, var(--ink)) 20%, transparent);
-}
-
-.light-toggle.on:hover .lt-off {
-  color: var(--ink);
-}
-
-.light-toggle.locked {
-  border-color: var(--line);
-  background: var(--wash);
-  color: var(--ink-3);
-  box-shadow: none;
-}
-
-/* 学习流程：每一步一张小卡，标题一行（序号、名字、几小时），下面是具体做什么 */
+/* 学习流程：每一步一格，标题一行（序号、名字、几小时），下面是具体做什么 */
 .flow li {
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--wash);
-  overflow: hidden;
+  background: var(--paper);
   transition: border-color 0.2s var(--ease);
 }
 
-.flow li + li::before {
-  left: 21px;
+.flow li:has(button:hover:not(:disabled)) {
+  border-color: var(--ink);
 }
 
-.flow li.done + li.done::before {
-  background: var(--c);
+.flow li.done {
+  border-color: var(--ink);
 }
 
 .flow button {
   border: 0;
   background: none;
-  font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.flow button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--c) 12%, transparent);
-}
-
-.flow li:has(button:hover:not(:disabled)) {
-  border-color: var(--c);
-}
-
-.flow .dot {
-  border-color: color-mix(in srgb, var(--c) 70%, var(--line));
-  background: none;
-  color: var(--ink-2);
-}
-
-.flow li.done {
-  border-color: color-mix(in srgb, var(--c) 45%, var(--line));
-}
-
-.flow li.done .dot {
-  border-color: var(--c);
-  background: var(--c);
-  color: #0a0c12;
-  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 60%, transparent);
+.flow.locked li {
+  border-color: var(--line-2);
 }
 
 .step-name {
@@ -1840,19 +1493,12 @@ button.danger {
 }
 
 .step-detail a {
-  color: color-mix(in srgb, var(--c) 60%, white);
-  text-decoration: underline;
+  color: var(--ink);
   text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--c) 50%, transparent);
 }
 
 .flow li.done .step-detail {
   color: var(--ink-3);
-}
-
-/* 最后一步是实战：做出来才算会，金色的星 */
-.flow li.last .boss {
-  color: var(--gold);
 }
 
 /* 锁着的技能：做法照样读得清，只是不能打勾 */
@@ -1865,7 +1511,7 @@ button.danger {
   border-style: dashed;
 }
 
-/* 去哪学：一行一个按钮，右边写类型和是否免费 */
+/* 去哪学：一行一个，右边写类型和是否免费 */
 .links.res li + li {
   margin-top: 6px;
 }
@@ -1877,16 +1523,15 @@ button.danger {
   gap: 12px;
   padding: 9px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 700;
   transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
 }
 
 .links.res a:hover {
-  border-color: var(--c);
+  border-color: var(--ink);
   border-bottom-width: 1px;
-  background: color-mix(in srgb, var(--c) 10%, transparent);
+  background: var(--wash);
 }
 
 .links.res small {
@@ -1896,20 +1541,6 @@ button.danger {
   color: var(--ink-3);
 }
 
-.links a {
-  border-bottom-color: var(--ink-3);
-}
-
-.jobs-row a.on {
-  border-color: var(--gold);
-  background: var(--gold);
-  color: #0a0c12;
-}
-
-.toast {
-  box-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
-}
-
 @media (max-width: 760px) {
   .brand-hours .bh-bar {
     display: none;
@@ -1917,6 +1548,20 @@ button.danger {
 
   .brand-hours {
     font-size: 12px;
+  }
+
+  /* 手机顶栏放不下：有小时数时只留小时数 */
+  .brand.has-hours .brand-count {
+    display: none;
+  }
+
+  .brand {
+    min-width: 0;
+  }
+
+  .brand-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* 手机上“下一步”横着排在顶栏下面（树从底下往上长，底下是“你”，不能挡） */
@@ -1938,55 +1583,5 @@ button.danger {
 
   .next-up button {
     flex: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .node.s-available .halo,
-  .burst circle {
-    animation: none;
-  }
-
-  .burst {
-    display: none;
-  }
-}
-
-/* 提示条：深色的卡片，不是一块白 */
-.toast {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--panel) 92%, transparent);
-  color: var(--ink);
-  backdrop-filter: blur(12px);
-}
-
-.toast button {
-  border-color: var(--line);
-  color: var(--gold);
-}
-
-.brand-name {
-  white-space: nowrap;
-}
-
-@media (max-width: 760px) {
-  /* 手机顶栏放不下：有小时数时只留小时数 */
-  .brand.has-hours .brand-count {
-    display: none;
-  }
-
-  .brand {
-    min-width: 0;
-  }
-
-  .brand-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .panel {
-    border-top-color: var(--line);
-    border-radius: 18px 18px 0 0;
   }
 }

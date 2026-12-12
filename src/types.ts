@@ -48,8 +48,6 @@ export interface Step {
 export interface Area {
   id: string
   name: string
-  /** 这个领域的颜色，#rrggbb */
-  color: string
   intro: string
   skillIds: string[]
 }

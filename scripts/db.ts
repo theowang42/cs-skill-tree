@@ -25,7 +25,7 @@ export function build(content: Content = load()): DatabaseSync {
   const categoryOf = new Map(categories.flatMap((c) => c.careers.map((id, i) => [id, { category: c.id, position: i + 1 }] as const)))
 
   db.exec('BEGIN; PRAGMA defer_foreign_keys = ON')
-  insert('areas', areas.map((a) => ({ id: a.id, position: a.order, name: a.name, color: a.color, intro: a.intro })))
+  insert('areas', areas.map((a) => ({ id: a.id, position: a.order, name: a.name, intro: a.intro })))
   insert('skills', skills.map((s) => ({
     id: s.id, area_id: areaOf.get(s.id)!.area, position: areaOf.get(s.id)!.position, icon: s.icon, name: s.name, intro: s.intro,
     parent_id: s.requires[0] ?? null, is_language: Number(s.language),

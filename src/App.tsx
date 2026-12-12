@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Roadmap } from './types'
 import { Tree } from './lib/tree'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -8,6 +8,7 @@ import { Panel } from './components/Panel'
 import { Hud } from './components/Hud'
 import { Toasts } from './components/Toasts'
 import { NextUp } from './components/NextUp'
+import { fx, shapeOf, Sparks } from './components/Sparks'
 import { layoutTree, type Layout } from './lib/layout'
 
 /** 全局快捷键：Esc 取消选中、收起卡片；选中技能时 D 点亮、X 熄灭 */
@@ -64,8 +65,21 @@ function Shell() {
       setFocus(null)
     } else setPanelOpen(true)
   }
+  // 粒子阵的形状：一个领域、一个职业各一个；打开卡片换一个，收起再换回来
+  const base = career ? tree.roadmap.subs.findIndex((s) => s.id === career) + 1 : tree.roadmap.areas.findIndex((a) => a.id === area)
+  const shape = shapeOf(base + (panelOpen ? 3 : 0))
+  // 点站内的链接去别的页面：粒子先朝镜头冲出去，再走
+  const onLeave = (e: React.MouseEvent) => {
+    const a = (e.target as Element).closest('a')
+    if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return
+    const to = new URL(a.href, location.href)
+    if (to.origin !== location.origin || to.pathname === location.pathname) return
+    e.preventDefault()
+    fx.leave(to.href)
+  }
   return (
-    <div className={`page${panelOpen ? ' panel-open' : ''}`}>
+    <div className={`page${panelOpen ? ' panel-open' : ''}`} onClick={onLeave}>
+      <Sparks shape={shape} />
       <Hud />
       {area && (
         <nav className="tabs" aria-label="领域">
@@ -73,8 +87,7 @@ function Shell() {
             // 选定了路线：数的是路线要学的；这个领域路线一个都不要，就不写数、字变浅
             const ids = mine ? a.skillIds.filter((id) => mine.has(id)) : a.skillIds
             return (
-              <button key={a.id} className={`${a.id === area ? 'on' : ''}${ids.length ? '' : ' off'}`} style={{ '--c': a.color } as CSSProperties} onClick={() => openArea(a.id)}>
-                <i className="tab-dot" />
+              <button key={a.id} className={`${a.id === area ? 'on' : ''}${ids.length ? '' : ' off'}`} onClick={() => openArea(a.id)}>
                 {a.name}
                 {ids.length > 0 && <small>{ids.filter((id) => states.get(id) === 'done').length} / {ids.length}</small>}
               </button>

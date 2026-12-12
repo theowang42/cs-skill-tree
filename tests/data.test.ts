@@ -123,10 +123,3 @@ test('学习流程的一步：标题、几小时、具体做什么；写了就�
   assert.match(loadWith('skills/docker.md', (t) => t.replace('· 3h', '· 三小时 · 3h')), /docker\.md:\d+：一步写成/)
   assert.match(loadWith('skills/linux.md', (t) => t.replace('](https://linuxcommand', '](http://linuxcommand')), /linux\.md:\d+：做法里的链接要写成/)
 })
-
-test('每个领域一种颜色，写成 #rrggbb，互不重复', () => {
-  const colors = getRoadmap(build()).areas.map((a) => a.color)
-  for (const c of colors) assert.match(c, /^#[0-9a-f]{6}$/)
-  assert.equal(new Set(colors).size, colors.length)
-  assert.throws(() => build({ ...load(), areas: load().areas.map((a, i) => (i ? a : { ...a, color: 'blue' })) }), /CHECK/)
-})

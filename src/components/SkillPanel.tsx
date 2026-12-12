@@ -1,9 +1,10 @@
 // 一个技能：像游戏里的技能卡。技能槽、名字、状态和大约几小时、一句话、点亮按钮、学习流程（每步具体做什么）、去哪学、要先点亮的、哪些岗位要它。
 // 最有用的放前面：怎么学、去哪学；锁着的技能也能把做法读完，只是不能打勾。
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { SkillState } from '../types'
 import { TREE_URL, useApp } from '../state'
 import { fmtHours, hoursLeft } from '../lib/tree'
+import { fx } from './Sparks'
 import { SkillSlot } from './glyphs'
 import { CardName, MiniSkill, StatusControl } from './common'
 
@@ -32,7 +33,7 @@ export function SkillPanel({ id }: { id: string }) {
   for (let p = s.parent; p; p = tree.skill(p).parent) row++
 
   return (
-    <div className="detail" key={id} style={{ '--c': tree.areas.get(s.areaId)!.color } as CSSProperties}>
+    <div className="detail" key={id}>
       <div className="card-head">
         <SkillSlot icon={s.icon} language={s.language} state={state} />
         <div className="card-title">
@@ -116,7 +117,11 @@ function Flow({ id }: { id: string }) {
                 disabled={locked || readOnly}
                 aria-pressed={on}
                 title={locked ? '先点亮上一级，才能打勾' : on ? '再点一下取消' : '做完了就点亮这一步'}
-                onClick={() => setStep(id, n, !on)}
+                onClick={(e) => {
+                  // 做完一步：从序号那里炸一小圈
+                  if (!on) fx.burstAt(e.currentTarget.querySelector('.dot'), 22, 0.6)
+                  setStep(id, n, !on)
+                }}
               >
                 <span className="dot">{on ? '✓' : n}</span>
                 <span className="step-name">{st.text}{n === all.length && <span className="boss"> ★</span>}</span>
