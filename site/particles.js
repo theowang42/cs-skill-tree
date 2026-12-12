@@ -1,15 +1,19 @@
 // 粒子阵：几千个小黑点在三维空间里排成一个形状（球、波浪、环面、双螺旋、星系、点阵、土星环，或者外面给的任意一堆点），慢慢转。
-// 换页面、切页签、打开详情时，全部散开再聚成另一个形状（morph）；点亮技能时整个阵鼓一下（pulse），并从那一点炸出一圈碎屑（burst）；
+// 换页面、切页签、打开详情时，全部散开再聚成另一个形状（morph）；热度高时一部分点像火星一样往上飘（heat），挨得近的点之间可以连细线（web）；点亮技能时整个阵鼓一下（pulse），并从那一点炸出一圈碎屑（burst）；
 // 离开页面时所有点朝镜头冲过来（warp），到下一页再从外面飞回来聚好。鼠标移动时整个阵跟着偏转，靠近的点让开。
 // 首页和技能树共用这一个文件：首页直接 <script type="module"> 引它，技能树由打包工具带进去。只用一种颜色，画在一张铺满屏幕、垫在内容后面的 canvas 上。
 // 颜色跟着 canvas 的文字颜色走（浅色模式黑点，深色模式白点）。
 // 系统设置了减少动画时不飞、不抖、不炸：点直接在位置上，只在形状变了时换一下。
 
 export const SHAPES = ['wave', 'sphere', 'torus', 'helix', 'galaxy', 'lattice', 'saturn']
+// 另有一个不在轮换里的 'dust'：没有形状，一片有远有近的微尘，给技能树当底
 
 const TAU = Math.PI * 2
 /** 每个形状：第 i 个点（一共 n 个）放在哪，单位大约是 -1 到 1。rnd 是固定种子的随机数，同一个形状每次都一样 */
 const BUILD = {
+  dust(i, n, rnd) {
+    return [(rnd() * 2 - 1) * 3.4, (rnd() * 2 - 1) * 2.2, rnd() * 3.4 - 1]
+  },
   sphere(i, n, rnd) {
     const y = 1 - (2 * (i + 0.5)) / n
     const r = Math.sqrt(1 - y * y)
@@ -75,11 +79,12 @@ function seeded(seed) {
 /**
  * 在 canvas 上开一个粒子阵。
  * shape：一开始的形状；arrive：一开始点都在镜头外面，飞回来聚好（接上一页的 warp）；strength：整体浓淡，0 到 1；
- * control：不自己转，朝哪边由 aim / spinTo / nudge 说了算（首页）
+ * control：不自己转，朝哪边由 aim / spinTo / nudge 说了算（首页）；
+ * center：阵的中心在屏幕高度的几分之几；scale：阵的半径是屏幕短边的几分之几；web：挨得近的点之间连细线
  */
-export function createField(canvas, { shape = 'sphere', arrive = false, strength = 1, control = false } = {}) {
+export function createField(canvas, { shape = 'sphere', arrive = false, strength = 1, control = false, center = 0.5, scale = 0.4, web = false } = {}) {
   const ctx = canvas.getContext('2d')
-  const off = { live: false, morph() {}, pulse() {}, burst() {}, warp: () => Promise.resolve(), destroy() {}, spinTo() {}, nudge() {}, aim() {}, shape() {}, onFrame() {} }
+  const off = { live: false, morph() {}, pulse() {}, burst() {}, warp: () => Promise.resolve(), destroy() {}, spinTo() {}, nudge() {}, aim() {}, shape() {}, heat() {}, onFrame() {} }
   if (!ctx) return off
   /** 减少动画：一切直接到位 */
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -170,6 +175,13 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
 
   /** 鼓一下：0 到 1，慢慢落回去 */
   let shock = 0
+  /** 热度 0 到 1：越高，越多的点像火星一样从原位往上飘 */
+  let heat = 0
+  let heatNow = 0
+  /** 连线用：前 K 个点这一帧画在哪 */
+  const K = web ? Math.min(N, 260) : 0
+  const sx_ = new Float32Array(K)
+  const sy_ = new Float32Array(K)
   /** 朝镜头冲：warp 时加快聚拢 */
   let rush = 1
   let spin = 0
@@ -216,9 +228,10 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     const sy = Math.sin(ay)
     const cx = Math.cos(ax)
     const sx = Math.sin(ax)
-    const R = Math.min(w, h) * 0.4
+    const R = Math.min(w, h) * scale
     const ox = w / 2
-    const oy = h / 2
+    const oy = h * center
+    heatNow += (heat - heatNow) * Math.min(1, dt * 2)
     const waving = current === 'wave'
 
     for (let i = 0; i < N; i++) {
@@ -235,9 +248,18 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
 
       // 抖一点，鼓起来时按各自的相位往外撑
       const puff = 1 + shock * (0.18 + 0.3 * Math.sin(phase[i] * 3))
-      const x0 = pos[k] * puff + (calm ? 0 : Math.sin(t * 0.6 + phase[i]) * 0.012)
-      const y0 = pos[k + 1] * puff + (calm ? 0 : Math.cos(t * 0.5 + phase[i]) * 0.012)
+      let x0 = pos[k] * puff + (calm ? 0 : Math.sin(t * 0.6 + phase[i]) * 0.012)
+      let y0 = pos[k + 1] * puff + (calm ? 0 : Math.cos(t * 0.5 + phase[i]) * 0.012)
       const z0 = pos[k + 2] * puff
+      // 火星：一部分点从原位往上飘，越飘越淡，到头再从原位出发
+      let fade = 1
+      if (!calm && i % 20 < heatNow * 4) {
+        const u = (t * 0.1 * speed[i] + phase[i]) % 1
+        y0 -= u * (0.35 + heatNow * 0.55)
+        x0 += Math.sin(u * 7 + phase[i]) * 0.07 * u
+        fade = 1 - u
+      }
+      if (i < K) sx_[i] = -1e5
       // 绕竖轴转，再往前倾一点
       const x1 = x0 * cy - z0 * sy
       const z1 = x0 * sy + z0 * cy
@@ -261,9 +283,41 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
       }
       // 近的大而浓，远的小而淡
       const d = Math.min(1.6, s)
-      ctx.globalAlpha = Math.min(0.85, (0.1 + 0.34 * (d - 0.55)) * strength * (1 + shock))
+      const al = Math.min(0.85, (0.1 + 0.34 * (d - 0.55)) * strength * (1 + shock)) * fade
       const sz = 0.7 + d * 1.15
+      ctx.globalAlpha = al
       ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz)
+      // 每隔几个点带一圈淡淡的晕
+      if (i % 11 === 0) {
+        ctx.globalAlpha = al * 0.16
+        ctx.beginPath()
+        ctx.arc(px, py, sz * 2.6, 0, TAU)
+        ctx.fill()
+      }
+      if (i < K && fade === 1) {
+        sx_[i] = px
+        sy_[i] = py
+      }
+    }
+    // 挨得近的点连一条细线，越近越实
+    if (K) {
+      ctx.lineWidth = 0.6
+      for (let a = 1; a < K; a++) {
+        const ax_ = sx_[a]
+        if (ax_ < -1e4) continue
+        const ay_ = sy_[a]
+        for (let b = 0; b < a; b++) {
+          const dx = sx_[b] - ax_
+          const dy = sy_[b] - ay_
+          const m = dx * dx + dy * dy
+          if (m > 2500 || dx < -50) continue
+          ctx.globalAlpha = (1 - m / 2500) * 0.3 * strength
+          ctx.beginPath()
+          ctx.moveTo(ax_, ay_)
+          ctx.lineTo(sx_[b], sy_[b])
+          ctx.stroke()
+        }
+      }
     }
 
     if (frameHook) {
@@ -365,6 +419,10 @@ export function createField(canvas, { shape = 'sphere', arrive = false, strength
     /** 散开再聚成另一个形状 */
     morph(name) {
       if (name !== current) setTargets(name)
+    },
+    /** 热度：0 到 1 */
+    heat(v) {
+      heat = Math.max(0, Math.min(1, v))
     },
     /** 整个阵鼓一下 */
     pulse(amount = 1) {

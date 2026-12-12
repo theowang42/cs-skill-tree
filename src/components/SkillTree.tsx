@@ -8,6 +8,7 @@ import type { SkillState } from '../types'
 import { useApp } from '../state'
 import { fromText, hexPath, LABEL_Y, nodeR, SIDE_X, START_R, subNodeId, TIP_R, type Layout } from '../lib/layout'
 import { frontier, totals } from '../lib/tree'
+import { Flow } from './Flow'
 import { fx } from './Sparks'
 import { SkillGlyph } from './glyphs'
 import { useCamera } from './useCamera'
@@ -327,6 +328,7 @@ export function SkillTree({ layout, onCenter }: { layout: Layout; onCenter: () =
           })}
         </g>
       </svg>
+      <Flow svg={cam.svg} world={cam.world} />
 
       <div className="web-tools">
         <button onClick={() => cam.zoom(1.25)} aria-label="放大">+</button>
