@@ -65,6 +65,8 @@ function Shell() {
       setFocus(null)
     } else setPanelOpen(true)
   }
+  // 选了岗位：树上流的点用它所在方向的颜色（和首页一致）
+  const accent = career ? tree.roadmap.categories.find((c) => c.subIds.includes(career))?.id : undefined
   // 树后面只垫一片有远有近的微尘，不摆形状：主角是树上沿着枝条流的点（Flow.tsx）
   const shape = 'dust'
   // 点站内的链接去别的页面：粒子先朝镜头冲出去，再走
@@ -77,7 +79,7 @@ function Shell() {
     fx.leave(to.href)
   }
   return (
-    <div className={`page${panelOpen ? ' panel-open' : ''}`} onClick={onLeave}>
+    <div className={`page${panelOpen ? ' panel-open' : ''}`} onClick={onLeave} style={accent ? ({ '--accent': `var(--c-${accent})` } as React.CSSProperties) : undefined}>
       <Sparks shape={shape} />
       <Hud />
       {area && (

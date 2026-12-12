@@ -20,41 +20,50 @@ h1, h2, h3 { line-height: 1.25; margin: 0; }
 .chip:hover { border-color: var(--ink); background: var(--wash); }
 .chip svg { color: var(--ink-2); }
 
-/* 首页。三种字号：大 40（标题、编号、详情里的岗位名）、中 16（岗位名、正文、按钮）、小 13（一句话、需求、说明、技能选项）。
-   像一本职业年鉴的目录：标题下面一张表，一行一个岗位，近几年需求涨得越多越靠前，行和行之间一条细灰线。
-   电脑上两栏（各 --half 行），窄屏一栏 --n 行；行高按屏幕剩下的高度算，一屏放下。
-   点一行，它从原地放大铺满屏幕变成详情，关上再缩回去 */
-.jobs { --row: clamp(52px, calc((100svh - 60px - 150px) / var(--half)), 76px); }
-.home { max-width: 1200px; margin: 0 auto; padding: 28px 0 24px; }
-.hello { margin-bottom: 20px; animation: tile .6s var(--ease) backwards; }
+/* 首页。左边：全部岗位按方向分组，三栏，一屏看全；右边：指到的那个岗位（粒子聚成它的图标，下面是名字、一句话、三个数和按钮）。
+   颜色只在方向上：方向的名字、岗位前面的小球、选中的岗位、右边的图标。别的都是黑白灰。
+   点一个岗位，它从原地放大铺满屏幕变成详情，关上再缩回去 */
+.home { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 48px; max-width: 1320px; min-height: calc(100svh - 61px); margin: 0 auto; padding: 0 0 24px; align-items: center; }
+.hello { margin-bottom: 28px; animation: tile .6s var(--ease) backwards; }
 .hello h1 { margin: 0; font-size: 40px; line-height: 1.2; }
-.hello p { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); }
-.jobs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--half), var(--row)); grid-auto-flow: column; column-gap: 56px; border-top: 1px solid var(--ink); }
-.job { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 20px; padding: 0 12px 0 4px; border-bottom: 1px solid var(--line-2); text-decoration: none; white-space: nowrap; animation: tile .6s var(--ease) backwards; animation-delay: calc(var(--i) * 30ms + 100ms); transition: background .3s var(--ease), color .3s var(--ease); }
+.hello p { margin: 8px 0 0; font-size: 15px; color: var(--ink-2); }
+.jobs { display: grid; grid-template-columns: repeat(3, max-content); gap: 0 32px; align-items: start; }
+.grp { margin-bottom: 22px; }
+.grp h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; padding: 0 8px 8px; border-bottom: 2px solid var(--c); font-size: 15px; font-weight: 800; letter-spacing: .08em; color: var(--c); }
+.grp h2 span { font: 400 12px/1 var(--mono); letter-spacing: 0; opacity: .7; }
 @keyframes tile { from { opacity: 0; transform: translateY(8px); } }
-/* 每栏最后一行：底下一条黑线收住（第 10 个是左栏最后一行，和 --half 对应） */
-.job:nth-child(10), .job:last-child { border-bottom-color: var(--ink); }
-.job .no { width: 2ch; font: 300 40px/1 var(--mono); color: var(--line); transition: color .3s var(--ease); }
-.job .nm { display: flex; flex-direction: column; min-width: 0; }
-.job b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; transition: transform .35s var(--ease); }
-.job .br, .job .ct { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
-.job .meta { display: flex; flex-direction: column; align-items: flex-end; }
-.job .tr { font-size: 13px; color: var(--ink-2); }
-.job .tr.t-hot { color: var(--ink); font-weight: 700; }
-.job .tr.t-down { color: var(--ink-3); }
-.job .tag { display: none; }
-/* 指到这一行：浅灰底，编号变黑，名字往右挪一点 */
-.job:hover { background: var(--wash); }
-.job:hover .no { color: var(--ink); }
-.job:hover b { transform: translateX(4px); }
-/* 点亮了多少：行底一条黑线从左往右铺开 */
-.job::before { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform .7s var(--ease); }
-/* 正在学的那行：黑底白字，后面写“在学” */
-.job.mine { background: var(--ink); color: var(--paper); }
-.job.mine .no { color: var(--paper); }
-.job.mine .br, .job.mine .ct, .job.mine .tr { color: color-mix(in srgb, var(--paper) 72%, transparent); }
-.job.mine .tag { display: inline; color: var(--paper); }
-.job.mine::before { background: var(--paper); }
+.job { position: relative; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; border-radius: 8px; text-decoration: none; white-space: nowrap; transition: background .2s var(--ease); }
+/* 小球：越大要学的越多。有粒子时由画布上的点来画，这里只占位置 */
+.orb { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--c); }
+.orb::before { content: ''; width: calc(10px + 16px * var(--s, .5)); height: calc(10px + 16px * var(--s, .5)); border-radius: 50%; background: currentColor; opacity: .85; }
+html.fx .orb { width: calc(12px + 16px * var(--s, .5)); height: calc(12px + 16px * var(--s, .5)); margin: 0 calc(8px - 8px * var(--s, .5)); }
+html.fx .orb::before { opacity: 0; }
+.job b { font-size: 16px; transition: transform .3s var(--ease), color .2s var(--ease); }
+.job .tr { margin-left: auto; padding-left: 14px; font: 13px/1 var(--mono); color: var(--ink-3); }
+.job .tr.t-hot { color: var(--c); font-weight: 700; }
+.job .tag { display: none; padding: 1px 7px; border: 1px solid var(--c); border-radius: 999px; font-size: 11px; line-height: 1.5; color: var(--c); }
+.job.mine .tag { display: inline; }
+.job:hover { box-shadow: inset 0 0 0 1px var(--line); }
+.job.on { box-shadow: inset 0 0 0 1.5px var(--c); }
+.job.on b { color: var(--c); }
+.job:hover b { transform: translateX(3px); }
+.job:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
+/* 点亮了多少：行底一条细线从左往右铺开 */
+.job::before { content: ''; position: absolute; left: 46px; right: 8px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--c); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform .7s var(--ease); }
+.legend { display: flex; align-items: center; gap: 4px; margin: 6px 0 0; padding: 0 8px; font-size: 12px; color: var(--ink-3); }
+.legend .orb { color: var(--ink-3); width: auto; height: auto; margin: 0 !important; }
+.legend .orb::before { opacity: .6 !important; width: calc(6px + 8px * var(--s)); height: calc(6px + 8px * var(--s)); }
+.legend b { margin-left: 6px; font: 12px/1 var(--mono); color: var(--ink-2); }
+/* 右边：上面留给粒子图标，下面是选中的岗位 */
+.stage { align-self: stretch; display: none; flex-direction: column; justify-content: flex-end; padding: 24px 0 56px; text-align: center; }
+html.fx .stage { display: flex; }
+.sel-cat { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .1em; color: var(--c); }
+.sel-name { margin: 4px 0 0; font-size: 40px; line-height: 1.2; }
+.sel-br { margin: 10px auto 0; max-width: 30em; min-height: 3.4em; font-size: 16px; }
+.sel-meta { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); }
+.sel-go { margin-top: 20px; align-self: center; padding: 12px 40px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: 700 16px/1.4 var(--sans); cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.sel-go:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+html:not(.fx) .home { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 
 /* 详情：铺满屏幕。四条边从点的那一格出发（--t --r --b --l），放大开、缩回去；里面的东西等它铺开再浮上来 */
 html.lock { overflow: hidden; }
@@ -114,21 +123,24 @@ html.lock { overflow: hidden; }
 .foot { max-width: 1200px; margin: 40px auto 0; padding: 28px 24px 48px; border-top: 1px solid var(--line-2); color: var(--ink-2); font-size: 13px; }
 .foot p { margin: 4px 0; }
 
-/* 窄屏一栏 17 行：一行里放名字、一句话和需求，编号小一号；详情变成一栏 */
-@media (max-width: 900px) {
-  .jobs { --row: clamp(32px, calc((100svh - 60px - 140px) / var(--n)), 56px); }
-  .home { padding-top: 18px; }
-  .hello { margin-bottom: 14px; }
-  .jobs { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; grid-auto-rows: var(--row); }
-  .job:nth-child(10) { border-bottom-color: var(--line-2); }
-  .job { column-gap: 12px; }
-  .job .no { font-size: 16px; font-weight: 400; color: var(--ink-3); }
-  .job .nm { flex-direction: row; align-items: baseline; gap: 10px; }
-  .job b { flex: none; }
-  .job .ct { display: none; }
+/* 窄屏：只留粒子图标，缩小了挂在标题右边；岗位三栏、两栏、再窄一栏，页面往下滚 */
+@media (max-width: 1180px) {
+  .home, html.fx .home { grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; padding-top: 24px; }
+  /* 放不下两栏：图标缩小，挂在标题右边，不占目录的地方 */
+  .home { position: relative; }
+  .stage { position: absolute; top: 4px; right: 0; width: 150px; height: 130px; padding: 0; }
+  .jobs { justify-content: start; }
+  .stage .sel { display: none; }
+}
+@media (max-width: 820px) {
+  .jobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hello { margin-bottom: 20px; }
 }
 @media (max-width: 640px) {
-  .hello h1 { font-size: 32px; }
+  .hello h1 { font-size: 30px; }
+  .hello { padding-right: 104px; }
+  .stage { width: 100px; height: 96px; top: 14px; }
+  .jobs { grid-template-columns: minmax(0, 1fr); }
   .pick { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 64px 16px 32px; }
   .pick .x { top: 12px; right: 12px; }
   .pk-name { font-size: 32px; }
@@ -145,67 +157,5 @@ html.lock { overflow: hidden; }
 /* 详情是透明的，后面看得到粒子变形；打开时目录淡出去，关上再淡回来 */
 .pick { background: none; }
 html.lock .top, html.lock .home, html.lock .foot { opacity: 0; }
+html.fx .foot { display: none; }
 .quick .chip { background: var(--paper); }
-
-/* ── 首页的选择界面（脚本起来、粒子能画时 html 上有 .globe；否则还是上面那张目录）──
-   整屏：中间是粒子聚成的岗位图标，岗位的名字排在绕着它的轨道上，位置每一帧由脚本摆（transform / opacity / z-index）。
-   正前方的最大，是选中的；它下面是一句话说明和按钮。右边一列编号可以直接跳 */
-.hello-hint, .sel, .ticks { display: none; }
-html.globe, html.globe body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-html.globe body { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
-html.globe.dragging body { cursor: grabbing; }
-html.globe main { max-width: none; padding: 0; }
-html.globe .foot { display: none; }
-html.globe .top { position: fixed; left: 0; right: 0; border: 0; }
-html.globe .home { position: fixed; inset: 0; max-width: none; padding: 0; }
-html.globe .hello { position: absolute; top: 84px; left: max(24px, 5vw); margin: 0; pointer-events: none; }
-html.globe .hello p { display: none; }
-html.globe .hello-hint { display: block; margin-top: 10px; font-size: 13px; color: var(--ink-3); }
-html.globe .jobs { position: absolute; inset: 0; display: block; border: 0; pointer-events: none; }
-html.globe .job { position: absolute; top: 0; left: 0; display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; border: 0; white-space: nowrap; animation: none; transition: none; pointer-events: auto; cursor: pointer; will-change: transform, opacity; }
-html.globe .job::before, html.globe .job .br, html.globe .job .meta { display: none; }
-html.globe .job .no { position: absolute; right: 100%; bottom: 14px; width: auto; font: 400 15px/1 var(--mono); color: var(--ink-3); }
-html.globe .job b { font-size: 38px; font-weight: 800; line-height: 1.2; overflow: visible; transition: none; text-shadow: 0 0 6px var(--paper), 0 0 6px var(--paper), 0 0 14px var(--paper); }
-html.globe .job:hover { background: none; }
-html.globe .job:hover b { transform: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
-html.globe .job.back { pointer-events: none; }
-html.globe .job.on .no { color: var(--ink); }
-html.globe .job.mine { background: none; color: var(--ink); }
-html.globe .job.mine b { border-bottom: 3px solid var(--ink); }
-html.globe .sel { display: block; position: absolute; left: 50%; top: calc(44% + 25.2vmin + 30px); width: min(620px, calc(100vw - 32px)); transform: translateX(-50%); text-align: center; cursor: default; }
-.sel-br { margin: 0; font-size: 16px; }
-.sel-stats { display: flex; justify-content: center; gap: 0; margin-top: 10px; }
-.sel-stats span { display: flex; flex-direction: column; align-items: center; padding: 0 16px; border-left: 1px solid var(--line); line-height: 1.35; }
-.sel-stats span:first-child { border: 0; }
-.sel-stats i { font: normal 11px/1.4 var(--mono); color: var(--ink-3); }
-.sel-stats span:nth-child(-n+3)::before { content: ''; width: 26px; margin-bottom: 4px; border-top: 2px solid var(--ink); }
-.sel-stats span:nth-child(2)::before { border-top-style: dashed; }
-.sel-stats span:nth-child(3)::before { border-top-style: dotted; }
-.sel-stats span:nth-child(n+4) { padding-top: 6px; }
-.sel-stats b { font-size: 15px; white-space: nowrap; }
-.sel-stats em { font: normal 11px/1.4 var(--sans); color: var(--ink-3); white-space: nowrap; }
-.sel-go { margin-top: 14px; padding: 10px 36px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: 700 16px/1.4 var(--sans); cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
-.sel-go:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,.18); }
-html.globe .ticks { display: flex; flex-direction: column; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); cursor: default; }
-.ticks button { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 3px 0; border: 0; background: none; font: 11px/1.3 var(--mono); color: transparent; cursor: pointer; }
-.ticks button::after { content: ''; width: 12px; height: 1.5px; background: var(--line); transition: width .25s var(--ease), background .25s var(--ease); }
-.ticks button:hover { color: var(--ink-2); }
-.ticks button:hover::after { background: var(--ink); width: 18px; }
-.ticks button.on { color: var(--ink); }
-.ticks button.on::after { width: 28px; background: var(--ink); }
-@media (max-height: 720px) {
-  html.globe .hello { top: 64px; }
-  html.globe .hello h1 { font-size: 26px; }
-  html.globe .hello-hint { display: none; }
-}
-@media (max-width: 900px) {
-  html.globe .hello { top: 68px; left: 16px; }
-  html.globe .hello h1 { font-size: 26px; }
-  html.globe .job b { font-size: 26px; }
-  html.globe .job .no { font-size: 12px; }
-  .sel-br { font-size: 14px; }
-  .sel-stats span { padding: 0 9px; }
-  .sel-stats b { font-size: 13px; }
-  .sel-stats em { display: none; }
-  html.globe .ticks { display: none; }
-}

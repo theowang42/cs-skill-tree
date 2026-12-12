@@ -1593,6 +1593,7 @@ button.danger {
   inset: 0;
   width: 100%;
   height: 100%;
-  color: var(--ink);
+  /* 选了岗位时，点的颜色是它所在方向的颜色（App.tsx 设 --accent） */
+  color: var(--accent, var(--ink));
   pointer-events: none;
 }
