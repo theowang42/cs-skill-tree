@@ -1586,3 +1586,13 @@ button.danger {
     flex: none;
   }
 }
+
+/* 树上的粒子流（Flow.tsx）：盖在树上，不挡点击 */
+.flow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--ink);
+  pointer-events: none;
+}

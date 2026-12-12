@@ -31,7 +31,7 @@ export function Sparks({ shape }: { shape: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     // 从上一页过来：点从镜头外面飞回来聚好
-    const f = createField(ref.current!, { shape, arrive: true, strength: 1.2 })
+    const f = createField(ref.current!, { shape, arrive: true, strength: 0.9 })
     field = f
     return () => {
       f.destroy()

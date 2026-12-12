@@ -148,15 +148,26 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
   const ARROW = { 大涨: '↑↑', 上涨: '↑', 回暖: '↑', 持平: '→', 下滑: '↓' }
   const missing = rm.subs.filter((c) => !GROWTH.some(([id]) => id === c.id)).map((c) => c.id)
   if (missing.length) throw new Error(`首页的 GROWTH 里还没排这些职业：${missing.join('、')}`)
+  /** 岗位的几个维度，都是从技能树里算出来的：最长要连着学几层（前置链），有几个技能只有它要学 */
+  const LEVEL = { 下滑: 0, 持平: 1, 回暖: 2, 上涨: 3, 大涨: 4 }
+  const dims = new Map(rm.subs.map((c) => {
+    const own = tree.closures.get(c.id)!
+    const memo = new Map<string, number>()
+    const depth = (id: string): number => memo.get(id) ?? (memo.set(id, 1 + Math.max(0, ...sk(id).prerequisites.filter((x) => own.has(x)).map(depth))), memo.get(id)!)
+    const only = [...own].filter((id) => !rm.subs.some((o) => o.id !== c.id && tree.closures.get(o.id)!.has(id))).length
+    return [c.id, { depth: Math.max(...[...own].map(depth)), only }]
+  }))
+  const MAXN = Math.max(...rm.subs.map((c) => c.plan.length))
+  const MAXD = Math.max(...[...dims.values()].map((d) => d.depth))
   /** 首页的目录：一行一个岗位，需求涨得越多越靠前：编号、名字和一句话、需求走向、大方向和要学几个；点亮了多少从行底铺开 */
   const rows = () =>
     GROWTH.map(([id, trend], k) => {
       const c = subs.get(id)!
       const cat = rm.categories.find((x) => x.subIds.includes(id))!
-      return `<a class="job" href="career/${c.id}/" data-id="${c.id}" data-name="${esc(c.name)}" data-cat="${esc(cat.name)}" data-intro="${esc(c.intro)}" data-brief="${esc(c.brief)}" data-trend="${ARROW[trend]} ${trend}" data-no="${String(k + 1).padStart(2, '0')}" style="--i:${k + 1}"><span class="ic" hidden>${icon(c.icon)}</span><span class="no">${String(k + 1).padStart(2, '0')}</span><span class="nm"><b>${esc(c.name)}</b><span class="br">${esc(c.brief)}</span></span><span class="meta"><span class="tr t-${ARROW[trend].length > 1 ? 'hot' : trend === '下滑' ? 'down' : 'mid'}">${ARROW[trend]} ${trend}</span><span class="ct"><span class="tag">在学 · </span>${esc(cat.name)} · ${c.plan.length} 个技能${c.hours ? ` · 约 ${c.hours.toLocaleString('en-US')} 小时` : ''}</span></span></a>`
+      return `<a class="job" href="career/${c.id}/" data-id="${c.id}" data-name="${esc(c.name)}" data-cat="${esc(cat.name)}" data-intro="${esc(c.intro)}" data-brief="${esc(c.brief)}" data-trend="${ARROW[trend]} ${trend}" data-no="${String(k + 1).padStart(2, '0')}" data-level="${LEVEL[trend]}" data-n="${c.plan.length}" data-depth="${dims.get(id)!.depth}" data-only="${dims.get(id)!.only}" data-hours="${c.hours ?? ''}" style="--i:${k + 1}"><span class="ic" hidden>${icon(c.icon)}</span><span class="no">${String(k + 1).padStart(2, '0')}</span><span class="nm"><b>${esc(c.name)}</b><span class="br">${esc(c.brief)}</span></span><span class="meta"><span class="tr t-${ARROW[trend].length > 1 ? 'hot' : trend === '下滑' ? 'down' : 'mid'}">${ARROW[trend]} ${trend}</span><span class="ct"><span class="tag">在学 · </span>${esc(cat.name)} · ${c.plan.length} 个技能${c.hours ? ` · 约 ${c.hours.toLocaleString('en-US')} 小时` : ''}</span></span></a>`
     }).join('')
 
-  // ── 首页：问题“你想做什么工作”，下面一张目录，一行一个岗位，一屏放下。点一行，它从原地放大铺满屏幕：它是什么、它的技能树；点“就学这个”记下来，进这条路线 ──
+  // ── 首页：问题“你想成为什么”，下面一张目录，一行一个岗位，一屏放下。点一行，它从原地放大铺满屏幕：它是什么、它的技能树；点“就学这个”记下来，进这条路线 ──
   {
     // 首页的脚本要用的：每个岗位要学的技能，每个技能的全部前置（点亮它就连前置一起点亮，熄灭它就连依赖它的一起熄灭）
     const data = {
@@ -169,7 +180,7 @@ export function renderSite(rm: Roadmap, app = ''): Map<string, string> {
     const appFiles = [...[...app.matchAll(/(?:src|href)="\.\.\/\.\.\/([^"]+)"/g)].map((m) => m[1]), 'tree/data/roadmap.json']
     put({
       path: '',
-      title: `你想做什么工作？${rm.subs.length} 个计算机岗位，各要学哪些技能 | ${NAME}`,
+      title: `你想成为什么？${rm.subs.length} 个计算机岗位，各要学哪些技能 | ${NAME}`,
       description: `${rm.subs.length} 个计算机岗位，各要学哪些技能、按什么顺序学、去哪免费学。点亮你会的，看离岗位还差几个。免费，不用注册。`,
       body: `
 <script>
@@ -185,11 +196,11 @@ try {
 <svg width="0" height="0" class="defs" aria-hidden="true">${[...new Set(rm.subs.flatMap((c) => [...tree.closures.get(c.id)!]))].map((id) => `<symbol id="i-${id}" viewBox="0 0 24 24">${icon(sk(id).icon)}</symbol>`).join('')}</svg>
 <canvas class="dust" aria-hidden="true"></canvas>
 <div class="home">
-  <div class="hello"><h1>你想做什么工作？</h1><span class="hello-hint">左右拖动或滚动换一个 · 点名字看要学什么</span><p>${rm.subs.length} 个岗位，按近几年招聘需求涨得多少排（估算）</p></div>
+  <div class="hello"><h1>你想成为什么？</h1><span class="hello-hint">左右拖动或滚动换一个 · 点名字看要学什么<br>轨道上的竖线越高，近几年招聘需求涨得越多（估算）</span><p>${rm.subs.length} 个岗位，按近几年招聘需求涨得多少排（估算）</p></div>
   <div class="jobs" style="--n:${rm.subs.length};--half:${Math.ceil(rm.subs.length / 2)}">${rows()}</div>
   <div class="sel" aria-live="polite">
     <p class="sel-br"></p>
-    <p class="sel-meta"></p>
+    <div class="sel-stats"></div>
     <button type="button" class="sel-go">看这个岗位</button>
   </div>
   <nav class="ticks" aria-hidden="true">${GROWTH.map(([id], k) => `<button type="button" tabindex="-1" data-id="${id}">${String(k + 1).padStart(2, '0')}</button>`).join('')}</nav>
@@ -340,7 +351,8 @@ render()
    点选中的名字或按回车，粒子聚成另一个形状，详情打开；关上变回图标。点“就学这个”，所有点朝镜头冲出去，再进岗位页。
    系统设置了减少动画时界面一样，只是点不飞、不摆，换岗位时直接换。没有脚本时是那张一行一个岗位的目录 */
 import { createField, SHAPES } from './particles.js'
-const field = createField(document.querySelector('.dust'), { shape: 'sphere', arrive: true, strength: 1.3, control: true })
+const field = createField(document.querySelector('.dust'), { shape: 'sphere', arrive: true, strength: 1.3, control: true, center: 0.44, scale: 0.36, web: true })
+  const MAXN = ${MAXN}, MAXD = ${MAXD}
 if (field.live) {
   const root = document.documentElement
   root.classList.add('globe')
@@ -408,6 +420,10 @@ if (field.live) {
   let sel = Math.max(0, jobs.findIndex((j) => j.classList.contains('mine')))
   /** 轨道现在转到哪（小数），慢慢追上 sel */
   let at = sel
+  /** 图标外面三道弧：需求、要学多少、最深几层。want 是该到哪，arc 是现在画到哪 */
+  let want = [0, 0, 0]
+  const arc = [0, 0, 0]
+  const levels = jobs.map((j) => Number(j.dataset.level))
   const open = () => pick.classList.contains('open')
   const show = () => {
     const j = jobs[sel]
@@ -415,7 +431,11 @@ if (field.live) {
     ticks.forEach((x, i) => x.classList.toggle('on', i === sel))
     el('br').textContent = j.dataset.intro
     const { total, left } = count(j.dataset.id)
-    el('meta').textContent = j.dataset.no + ' / ' + N + ' · ' + j.dataset.trend + ' · ' + j.querySelector('.ct').textContent.replace('在学 · ', '') + (left === 0 ? ' · 已达成' : left < total ? ' · 已点亮 ' + (total - left) + ' 个' : '')
+    const d = j.dataset
+    const stat = (k, v, sub) => '<span><i>' + k + '</i><b>' + v + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</span>'
+    el('stats').innerHTML = stat('需求', d.trend) + stat('要学', d.n + ' 个技能', d.hours ? '约 ' + Number(d.hours).toLocaleString('en-US') + ' 小时' : '') + stat('最深', d.depth + ' 层', '要连着学') + stat('专有', d.only + ' 个', '别的岗位不用') + (left < total ? stat('你已会', (total - left) + ' / ' + total) : '')
+    want = [0.1 + 0.9 * (d.level / 4), d.n / MAXN, d.depth / MAXD]
+    field.heat(d.level / 4)
     el('go').textContent = j.classList.contains('mine') ? '继续学这个' : '看这个岗位'
     sculpt()
   }
@@ -424,6 +444,7 @@ if (field.live) {
     if (next === sel) return
     sel = next
     field.pulse(0.1)
+    field.burst(innerWidth / 2, innerHeight * 0.44, 0, 1.3)
     show()
   }
   show()
@@ -463,8 +484,9 @@ if (field.live) {
       const a = angle(d)
       const p = project(...orbit(a, A))
       const f = Math.max(0, 1 - Math.abs(d))
-      const k = Math.max(0.34, Math.min(0.66, 0.34 + (p.s - 0.82) * 0.72)) * (innerWidth < 700 ? 0.72 : 1)
-      j.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (k + (1 - k) * f).toFixed(3) + ')'
+      const fit = Math.max(0.55, Math.min(1, Math.min(innerWidth, innerHeight) / 820))
+      const k = Math.max(0.34, Math.min(0.66, 0.34 + (p.s - 0.82) * 0.72)) * (innerWidth < 700 ? 0.72 : fit)
+      j.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + (k + (Math.max(0.7, fit) - k) * f).toFixed(3) + ')'
       j.style.opacity = Math.max(f, Math.max(0.07, Math.min(0.8, 0.42 - p.z * 0.9))).toFixed(2)
       j.style.zIndex = Math.round(100 - p.z * 50)
       j.classList.toggle('back', p.z > 0.2 && f === 0)
@@ -483,11 +505,44 @@ if (field.live) {
       ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(b.x, b.y); ctx.stroke()
       a0 = b
     }
+    // 每个岗位在轨道上立一根竖线：需求涨得越多越高
     pts.forEach((p, i) => {
       if (i === sel) return
       ctx.globalAlpha = Math.max(0.15, 0.7 - p.z * 0.9)
-      ctx.beginPath(); ctx.arc(p.x, p.y + 16 * p.s, 2.2 * p.s, 0, TAU); ctx.fill()
+      const y = p.y - 20 * p.s
+      ctx.beginPath(); ctx.arc(p.x, y, 2.2 * p.s, 0, TAU); ctx.fill()
+      ctx.lineWidth = 1.6 * p.s
+      ctx.beginPath(); ctx.moveTo(p.x, y); ctx.lineTo(p.x, y - (4 + levels[i] * 8) * p.s); ctx.stroke()
     })
+    // 图标外面三道弧，缺口朝下让给名字：从左下顺时针画到右下。底下一圈淡的是满格，实的是这个岗位的值
+    const A0 = 2.5, A1 = 6.92
+    // 三道弧的线型和下面三格数据上方的小线段一一对应：实线是需求，虚线是要学多少，点线是最深几层
+    const DASH = [[], [7, 5], [1.5, 5]]
+    for (let k = 0; k < 3; k++) {
+      arc[k] += (want[k] - arc[k]) * (field.calm ? 1 : Math.min(1, dt * 3.5))
+      const r = 0.94 - k * 0.055
+      const path = (to) => {
+        ctx.beginPath()
+        for (let i = 0; i <= 72; i++) {
+          const a = A0 + (to - A0) * (i / 72)
+          const q = project(Math.cos(a) * r, Math.sin(a) * r, 0)
+          if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y)
+        }
+        ctx.stroke()
+      }
+      ctx.setLineDash([])
+      ctx.lineWidth = 1
+      ctx.globalAlpha = 0.1
+      path(A1)
+      ctx.setLineDash(DASH[k])
+      ctx.lineWidth = 1.5
+      ctx.globalAlpha = 0.7
+      const tip = A0 + (A1 - A0) * arc[k]
+      path(tip)
+      ctx.setLineDash([])
+      const q = project(Math.cos(tip) * r, Math.sin(tip) * r, 0)
+      ctx.beginPath(); ctx.arc(q.x, q.y, 2.6, 0, TAU); ctx.fill()
+    }
   })
 
   // 横着拖：轨道跟着手转，松手停在最近的那个岗位上；滚轮、方向键一个一个换
